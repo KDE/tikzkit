@@ -36,6 +36,8 @@
 #include <tikz/ui/View.h>
 #include <tikz/ui/NodeItem.h>
 #include <tikz/ui/PathItem.h>
+#include <tikz/ui/PathSelection.h>
+#include <tikz/ui/SegmentProperties.h>
 #include <tikz/ui/Document.h>
 
 #include <QDebug>
@@ -53,6 +55,7 @@
 #include <QtColorEditorFactory>
 
 #include <QFile>
+#include <memory>
 #include <QJsonDocument>
 
 tikz::core::Style * styleForItem(const tikz::core::Uid & uid)
@@ -96,8 +99,29 @@ public:
     QPointer<tikz::core::Document> document;
     // true, while showing the current values
     bool updating = false;
+    // active segment, if the current item is the selected path
+    std::unique_ptr<SegmentProperties> segment;
+    QMetaObject::Connection selectionConnection;
 
 public:
+    /**
+     * Returns true, if @p name is a property of the active segment.
+     */
+    bool isSegmentProperty(const QString & name) const
+    {
+        return segment && SegmentProperties::names().contains(name);
+    }
+
+    /**
+     * Same as SegmentProperties::setProperty(), but shows the current values
+     * afterwards, since other properties may change as well.
+     */
+    void setSegmentProperty(const QString & name, const QVariant & value)
+    {
+        segment->setProperty(name.toLatin1().data(), value);
+        updateProperties();
+    }
+
     void addProperty(QtProperty *property, const QString & name)
     {
         Q_ASSERT(! propertyMap.contains(property));
@@ -258,7 +282,17 @@ public:
         updating = true;
         for (auto it = propertyMap.cbegin(); it != propertyMap.cend(); ++it) {
             const bool isEntityProperty = it.value() == "objectName" || it.value() == "uid";
-            updateProperty(it.key(), isEntityProperty ? entity : style, it.value());
+            const bool isSegment = isSegmentProperty(it.value());
+            QObject * object = style;
+            if (isSegment) {
+                object = segment.get();
+            } else if (isEntityProperty) {
+                object = entity;
+            }
+            updateProperty(it.key(), object, it.value());
+            if (isSegment) {
+                it.key()->setEnabled(segment->isUsed(it.value()));
+            }
         }
         updating = false;
     }
@@ -273,9 +307,14 @@ public:
             return;
         }
 
+        const QString name = propertyMap[property];
+        if (isSegmentProperty(name)) {
+            setSegmentProperty(name, QVariant::fromValue(val));
+            return;
+        }
+
         auto style = styleForItem(uid);
         if (style) {
-            const QString name = propertyMap[property];
             style->document()->addUndoItem(new tikz::core::UndoSetProperty(style->uid(), name, val));
         }
     }
@@ -416,6 +455,8 @@ void PropertyBrowser::setItem(const tikz::core::Uid & uid)
     d->stringManager->clear();
     d->uidManager->clear();
     d->propertyMap.clear();
+    d->segment.reset();
+    disconnect(d->selectionConnection);
 
     // name and id of the selected entity itself; the document has no name
     if (d->uid.isValid()) {
@@ -423,6 +464,20 @@ void PropertyBrowser::setItem(const tikz::core::Uid & uid)
             d->addProperty(d->uid.entity(), "objectName");
         }
         d->addProperty(d->uid.entity(), "uid");
+    }
+
+    // the active segment of a path
+    auto uiDocument = qobject_cast<tikz::ui::Document *>(document);
+    if (uiDocument && d->uid.entityType() == tikz::EntityType::Path) {
+        PathSelection * selection = uiDocument->pathSelection();
+        selection->setPath(d->uid);
+        d->segment.reset(new SegmentProperties(selection));
+        for (const QString & name : SegmentProperties::names()) {
+            d->addProperty(d->segment.get(), name);
+        }
+        d->selectionConnection = connect(selection, &PathSelection::changed,
+                                        this, [this]() { d->updateProperties(); });
+        d->updateProperties();
     }
 
     // all other properties are the ones of its style

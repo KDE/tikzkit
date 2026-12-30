@@ -23,8 +23,8 @@
 #include <QObject>
 
 /**
- * Edits paths like a user with the mouse, the keyboard, the and the context
- * menu. Each change has to be exactly one undo step.
+ * Edits paths like a user with the mouse, the keyboard, the context menu, and the
+ * property browser. Each change has to be exactly one undo step.
  */
 class PathEditTest : public QObject
 {
@@ -54,6 +54,7 @@ private Q_SLOTS:
     void testUndoWhileDrawing();
     void testCloseWhileDrawing();
 
+    void testPropertyBrowser();
     void testUndoOfSelectedPath();
 };
 

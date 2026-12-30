@@ -26,6 +26,7 @@ set(tikzkitui_SOURCES
     paths/PathRenderer.cpp
     paths/PathOperations.cpp
     paths/PathSelection.cpp
+    paths/SegmentProperties.cpp
 
     handle/Handle.cpp
     handle/ResizeHandle.cpp

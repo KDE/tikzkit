@@ -33,6 +33,10 @@
 #include <tikz/ui/View.h>
 
 #include <QtTest/QTest>
+#include <QtBoolPropertyManager>
+#include <QtDoublePropertyManager>
+#include <QtEnumPropertyManager>
+#include <QtTreePropertyBrowser>
 #include <QAction>
 #include <QContextMenuEvent>
 #include <QDir>
@@ -42,6 +46,7 @@
 #include <QMenu>
 #include <QPointer>
 #include <QTemporaryDir>
+#include <QTreeWidget>
 
 #include <memory>
 
@@ -574,6 +579,77 @@ void PathEditTest::testCloseWhileDrawing()
     createPath({{0, 0}, {3, 0}});
     click(pt(1, 0));
     cleanup();
+}
+
+void PathEditTest::testPropertyBrowser()
+{
+    createPath({{0, 0}, {4, 0}, {4, -3}});
+
+    PropertyBrowser browser;
+    browser.setView(s_view.get());
+    browser.show();
+    click(pt(1, 0));
+
+    auto tree = browser.findChild<QTreeWidget *>();
+    auto propertyBrowser = browser.findChild<QtTreePropertyBrowser *>();
+    QVERIFY(tree && propertyBrowser);
+    const auto property = [propertyBrowser](const QString & title) {
+        for (auto property : propertyBrowser->properties()) {
+            if (property->propertyName() == title) {
+                return property;
+            }
+        }
+        return static_cast<QtProperty *>(nullptr);
+    };
+    for (const QString & title : {"Closed Path", "Segment Type", "Bend Angle", "Out Angle", "In Angle", "Looseness"}) {
+        QVERIFY2(property(title), qPrintable(title));
+    }
+    QCOMPARE(property("Segment Type")->valueText(), QString("Line"));
+    QVERIFY(property("Segment Type")->isEnabled());
+    QVERIFY(!property("Bend Angle")->isEnabled());
+
+    // change the type
+    auto enumManager = browser.findChild<QtEnumPropertyManager *>();
+    auto doubleManager = browser.findChild<QtDoublePropertyManager *>();
+    auto boolManager = browser.findChild<QtBoolPropertyManager *>();
+    QVERIFY(enumManager && doubleManager && boolManager);
+    enumManager->setValue(property("Segment Type"), int(tikz::SegmentType::BendCurve));
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) to[bend left=0] (4cm, 0cm) -- (4cm, -3cm)"));
+    QVERIFY(property("Bend Angle")->isEnabled());
+    QVERIFY(property("Looseness")->isEnabled());
+    QVERIFY(!property("Out Angle")->isEnabled());
+
+    const int steps = undoSteps();
+    doubleManager->setValue(property("Bend Angle"), 45);
+    VERIFY_UNDO_REDO(steps, "(0cm, 0cm) to[bend left=0] (4cm, 0cm) -- (4cm, -3cm)",
+                            "(0cm, 0cm) to[bend left=45] (4cm, 0cm) -- (4cm, -3cm)");
+    QCOMPARE(doubleManager->value(property("Bend Angle")), 45.0);
+    s_doc->undo();
+    QCOMPARE(doubleManager->value(property("Bend Angle")), 0.0);
+    s_doc->redo();
+    doubleManager->setValue(property("Looseness"), 2);
+    boolManager->setValue(property("Closed Path"), true);
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) to[bend left=45, looseness=2] (4cm, 0cm) -- (4cm, -3cm) -- cycle"));
+
+    // show the values of another segment
+    click(pt(4, -2));
+    QCOMPARE(property("Segment Type")->valueText(), QString("Line"));
+    QVERIFY(!property("Bend Angle")->isEnabled());
+    enumManager->setValue(property("Segment Type"), int(tikz::SegmentType::InOutCurve));
+    QCOMPARE(doubleManager->value(property("Out Angle")), -90.0);
+    QCOMPARE(doubleManager->value(property("In Angle")), 90.0);
+    doubleManager->setValue(property("In Angle"), 45);
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) to[bend left=45, looseness=2] (4cm, 0cm)"
+                                 " to[out=-90, in=45] (4cm, -3cm) -- cycle"));
+
+    // style properties still belong to the path
+    const auto styleUid = s_doc->pathItems().last()->style()->uid();
+    boolManager->setValue(property("Double Line"), true);
+    QVERIFY(styleUid.entity<Style>()->doubleLine());
+
+    // nodes have no segments
+    browser.setItem(s_doc->nodeItems().first()->uid());
+    QVERIFY(!property("Segment Type"));
 }
 
 void PathEditTest::testUndoOfSelectedPath()
