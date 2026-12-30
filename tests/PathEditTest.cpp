@@ -1,0 +1,600 @@
+/* This file is part of the TikZKit project.
+ *
+ * Copyright (C) 2026 Dominik Haumann <dhaumann@kde.org>
+ *
+ * This library is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU Library General Public License as published
+ * by the Free Software Foundation, either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Library General Public License for more details.
+ *
+ * You should have received a copy of the GNU Library General Public License
+ * along with this library; see the file COPYING.LIB.  If not, see
+ * <http://www.gnu.org/licenses/>.
+ */
+
+#include "PathEditTest.h"
+
+#include <tikz/core/Node.h>
+#include <tikz/core/Path.h>
+#include <tikz/core/PropertyManager.h>
+#include <tikz/core/Style.h>
+#include <tikz/ui/Document.h>
+#include <tikz/ui/Editor.h>
+#include <tikz/ui/NodeItem.h>
+#include <tikz/ui/PathGeometry.h>
+#include <tikz/ui/PathItem.h>
+#include <tikz/ui/PathSelection.h>
+#include <tikz/ui/PropertyBrowser.h>
+#include <tikz/ui/View.h>
+
+#include <QtTest/QTest>
+#include <QAction>
+#include <QContextMenuEvent>
+#include <QDir>
+#include <QFileInfo>
+#include <QGraphicsScene>
+#include <QGraphicsView>
+#include <QMenu>
+#include <QPointer>
+#include <QTemporaryDir>
+
+#include <memory>
+
+QTEST_MAIN(PathEditTest)
+
+using namespace tikz::core;
+using namespace tikz::ui;
+
+// current document and view
+static std::unique_ptr<tikz::ui::Document> s_doc;
+static std::unique_ptr<tikz::ui::View> s_view;
+static QGraphicsView * s_renderer = nullptr;
+// number of paths that are part of each new document
+static int s_pathCount = 0;
+
+//
+// helper functions. All positions are in cm.
+//
+static QPointF pt(qreal x, qreal y)
+{
+    return tikz::Pos(x, y, tikz::Unit::Centimeter);
+}
+
+static QPoint toView(const QPointF & scenePos)
+{
+    return s_renderer->mapFromScene(scenePos);
+}
+
+static void move(const QPointF & scenePos)
+{
+    QTest::mouseMove(s_renderer->viewport(), toView(scenePos));
+}
+
+static void click(const QPointF & scenePos)
+{
+    move(scenePos);
+    QTest::mouseClick(s_renderer->viewport(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
+}
+
+static void doubleClick(const QPointF & scenePos)
+{
+    // same events as from a real mouse, mouseDClick() only sends the third one
+    click(scenePos);
+    QTest::mouseDClick(s_renderer->viewport(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
+    QTest::mouseRelease(s_renderer->viewport(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
+}
+
+static void drag(const QPointF & from, const QPointF & to)
+{
+    auto viewport = s_renderer->viewport();
+    move(from);
+    QTest::mousePress(viewport, Qt::LeftButton, Qt::NoModifier, toView(from));
+    // mouseMove() does not know about pressed buttons
+    for (const QPointF & pos : {(from + to) / 2.0, to}) {
+        const QPoint viewPos = toView(pos);
+        QMouseEvent event(QEvent::MouseMove, viewPos, viewport->mapToGlobal(viewPos),
+                          Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(viewport, &event);
+    }
+    QTest::mouseRelease(viewport, Qt::LeftButton, Qt::NoModifier, toView(to));
+    QCoreApplication::processEvents();
+}
+
+static void key(Qt::Key key)
+{
+    QTest::keyClick(s_renderer->viewport(), key);
+}
+
+/**
+ * Open the context menu at @p scenePos, and trigger the action @p name.
+ */
+static bool triggerMenu(const QPointF & scenePos, const QString & name)
+{
+    const QPoint pos = toView(scenePos);
+    QContextMenuEvent event(QContextMenuEvent::Mouse, pos, s_renderer->viewport()->mapToGlobal(pos));
+    QApplication::sendEvent(s_renderer->viewport(), &event);
+
+    QPointer<QMenu> menu = s_renderer->findChild<QMenu *>("pathMenu");
+    auto action = menu ? menu->findChild<QAction *>(name) : nullptr;
+    const bool isEnabled = action && action->isEnabled();
+    if (isEnabled) {
+        action->trigger();
+    }
+    if (menu) {
+        menu->close();
+    }
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    return isEnabled && !menu;
+}
+
+static PathItem * createPath(const std::vector<QPointF> & points)
+{
+    PathData data(s_doc.get());
+    data.start.setPos(tikz::Pos(points[0], tikz::Unit::Centimeter));
+    for (size_t i = 1; i < points.size(); ++i) {
+        MetaPos pos(s_doc.get());
+        pos.setPos(tikz::Pos(points[i], tikz::Unit::Centimeter));
+        data.segments.push_back(LineSegment{pos});
+    }
+    auto item = s_doc->createPathItem();
+    item->path()->setData(data);
+    return item;
+}
+
+/**
+ * Returns the TikZ code of the last path, without its options.
+ */
+static QString lastPath()
+{
+    const QString code = s_doc->tikzCode();
+    const QString line = code.mid(code.lastIndexOf("\\draw")).section(';', 0, 0);
+    // the unit of the origin does not matter
+    return line.mid(line.indexOf(" (") + 1).replace("(0pt, 0pt)", "(0cm, 0cm)");
+}
+
+static int undoSteps()
+{
+    return s_doc->historyModel()->rowCount();
+}
+
+/**
+ * Check, that the last change is exactly one undo step from @p before to @p after.
+ */
+#define VERIFY_UNDO_REDO(oldSteps, before, after) \
+    QCOMPARE(lastPath(), QString(after)); \
+    QCOMPARE(undoSteps(), oldSteps + 1); \
+    s_doc->undo(); \
+    QCOMPARE(lastPath(), QString(before)); \
+    s_doc->redo(); \
+    QCOMPARE(lastPath(), QString(after));
+
+void PathEditTest::initTestCase()
+{
+    // load ../data/properties.json, which is relative to the current folder
+    QVERIFY(QDir::setCurrent(QFileInfo(QFINDTESTDATA("PathEditTest.cpp")).absolutePath()));
+    QVERIFY(propertyManager().info("text").isValid());
+
+    // LaTeX creates temporary files in the current folder
+    static QTemporaryDir dir;
+    QVERIFY(QDir::setCurrent(dir.path()));
+}
+
+void PathEditTest::init()
+{
+    s_doc.reset(Editor::instance()->createDocument(nullptr));
+    s_view.reset(s_doc->createView(nullptr));
+    s_renderer = s_view->findChild<QGraphicsView *>();
+    QVERIFY(s_renderer);
+
+    s_pathCount = s_doc->pathItems().size();
+    s_view->resize(1000, 800);
+    s_view->show();
+    QVERIFY(QTest::qWaitForWindowExposed(s_view.get()));
+
+    // the demo nodes are at (-3cm, 3cm) and (3cm, 3cm), so show the area below
+    s_renderer->centerOn(pt(0, 0));
+}
+
+void PathEditTest::cleanup()
+{
+    s_view.reset();
+    s_doc.reset();
+}
+
+void PathEditTest::testMovePoint()
+{
+    auto item = createPath({{0, 0}, {2, 0}, {2, -2}});
+    const int steps = undoSteps();
+
+    click(pt(1, 0));
+    QVERIFY(item->isSelected());
+    QCOMPARE(undoSteps(), steps);
+
+    // a click on a handle does not change anything
+    click(pt(2, 0));
+    QCOMPARE(s_doc->pathSelection()->activePoint(), 1);
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (2cm, 0cm) -- (2cm, -2cm)"));
+    QCOMPARE(undoSteps(), steps);
+
+    // snaps to the grid
+    drag(pt(2, 0), pt(3.02, 1.02));
+    VERIFY_UNDO_REDO(steps, "(0cm, 0cm) -- (2cm, 0cm) -- (2cm, -2cm)",
+                            "(0cm, 0cm) -- (3cm, 1cm) -- (2cm, -2cm)");
+
+    // the handles follow
+    s_doc->undo();
+    drag(pt(2, 0), pt(1, -1));
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (1cm, -1cm) -- (2cm, -2cm)"));
+}
+
+void PathEditTest::testMovePointToAnchor()
+{
+    createPath({{0, 0}, {2, 0}});
+    const auto nodeItem = s_doc->nodeItems().first();
+    const int steps = undoSteps();
+    click(pt(0.5, 0));
+
+    drag(pt(2, 0), nodeItem->pos());
+    // the center has an own anchor
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (n1.center)"));
+    s_doc->undo();
+    drag(pt(2, 0), nodeItem->anchor("east"));
+    VERIFY_UNDO_REDO(steps, "(0cm, 0cm) -- (2cm, 0cm)", "(0cm, 0cm) -- (n1.east)");
+}
+
+void PathEditTest::testInsertAndDeletePoint()
+{
+    auto item = createPath({{0, 0}, {3, 0}, {3, -3}});
+    int steps = undoSteps();
+    click(pt(0.5, 0));
+
+    doubleClick(pt(3, -2));
+    QCOMPARE(item->path()->data().pointCount(), 4);
+    QCOMPARE(undoSteps(), steps + 1);
+    QCOMPARE(s_doc->pathSelection()->activePoint(), 2);
+
+    // delete the new point
+    steps = undoSteps();
+    key(Qt::Key_Delete);
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (3cm, 0cm) -- (3cm, -3cm)"));
+    QCOMPARE(undoSteps(), steps + 1);
+    QCOMPARE(s_doc->pathSelection()->activePoint(), 1);
+    s_doc->undo();
+    QCOMPARE(item->path()->data().pointCount(), 4);
+    s_doc->redo();
+
+    // the start point
+    click(pt(0, 0));
+    QCOMPARE(s_doc->pathSelection()->activePoint(), 0);
+    steps = undoSteps();
+    key(Qt::Key_Delete);
+    VERIFY_UNDO_REDO(steps, "(0cm, 0cm) -- (3cm, 0cm) -- (3cm, -3cm)", "(3cm, 0cm) -- (3cm, -3cm)");
+}
+
+void PathEditTest::testDeletePath()
+{
+    // without active point, Delete removes the entire path
+    createPath({{0, 0}, {3, 0}, {3, -3}});
+    QCOMPARE(s_doc->pathItems().size(), s_pathCount + 1);
+    click(pt(3, 0));
+    key(Qt::Key_Escape);
+    QCOMPARE(s_doc->pathSelection()->activePoint(), -1);
+    key(Qt::Key_Delete);
+    QCOMPARE(s_doc->pathItems().size(), s_pathCount);
+    QVERIFY(!s_doc->pathSelection()->path());
+
+    s_doc->undo();
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (3cm, 0cm) -- (3cm, -3cm)"));
+
+    // a path has at least two points
+    createPath({{0, 1}, {3, 1}});
+    click(pt(1, 1));
+    click(pt(0, 1));
+    QCOMPARE(s_doc->pathSelection()->activePoint(), 0);
+    key(Qt::Key_Delete);
+    QCOMPARE(s_doc->pathItems().size(), s_pathCount + 1);
+}
+
+void PathEditTest::testDeleteSeveralItems()
+{
+    createPath({{0, 0}, {3, 0}});
+    createPath({{0, 1}, {3, 1}});
+    const int steps = undoSteps();
+    for (auto item : s_doc->pathItems()) {
+        item->setSelected(true);
+    }
+    QVERIFY(!s_doc->pathSelection()->path());
+    key(Qt::Key_Delete);
+    QCOMPARE(s_doc->pathItems().size(), 0);
+    QCOMPARE(undoSteps(), steps + 1);
+    s_doc->undo();
+    QCOMPARE(s_doc->pathItems().size(), s_pathCount + 2);
+}
+
+void PathEditTest::testActiveSegment()
+{
+    auto item = createPath({{0, 0}, {3, 0}, {3, -3}, {0, -3}});
+    auto selection = s_doc->pathSelection();
+    QCOMPARE(selection->activeSegment(), -1);
+
+    click(pt(3, -2));
+    QCOMPARE(selection->path(), item->path());
+    QCOMPARE(selection->activeSegment(), 1);
+    QCOMPARE(selection->activePoint(), -1);
+    click(pt(2, -3));
+    QCOMPARE(selection->activeSegment(), 2);
+
+    // the segments at a point stay active, others do not
+    click(pt(3, -3));
+    QCOMPARE(selection->activePoint(), 2);
+    QCOMPARE(selection->activeSegment(), 2);
+    click(pt(3, 0));
+    QCOMPARE(selection->activePoint(), 1);
+    QCOMPARE(selection->activeSegment(), 0);
+
+    // the active segment does not exist anymore
+    click(pt(2, -3));
+    PathData data = item->path()->data();
+    data.segments.pop_back();
+    item->path()->setData(data);
+    QCOMPARE(selection->activeSegment(), 1);
+    data.segments.clear();
+    item->path()->setData(data);
+    QCOMPARE(selection->activeSegment(), -1);
+
+    // click on an empty area
+    click(pt(-4, -4));
+    QVERIFY(!selection->path());
+    QCOMPARE(selection->activeSegment(), -1);
+}
+
+void PathEditTest::testContextMenu()
+{
+    createPath({{0, 0}, {3, 0}, {3, -3}});
+    const QString oldPath = "(0cm, 0cm) -- (3cm, 0cm) -- (3cm, -3cm)";
+
+    const QVector<QPair<QString, QString>> types = {
+        {"-|", "(0cm, 0cm) -- (3cm, 0cm) -| (3cm, -3cm)"},
+        {"|-", "(0cm, 0cm) -- (3cm, 0cm) |- (3cm, -3cm)"},
+        {"bend", "(0cm, 0cm) -- (3cm, 0cm) to[bend left=0] (3cm, -3cm)"},
+        {"in-out", "(0cm, 0cm) -- (3cm, 0cm) to[out=-90, in=90] (3cm, -3cm)"},
+        {"bezier", "(0cm, 0cm) -- (3cm, 0cm) .. controls +(0cm, -1cm) and +(0cm, 1cm) .. (3cm, -3cm)"}
+    };
+    int steps = undoSteps();
+    for (const auto & type : types) {
+        QVERIFY(triggerMenu(pt(3, -2), type.first));
+        VERIFY_UNDO_REDO(steps, oldPath, type.second);
+        s_doc->undo();
+    }
+
+    QVERIFY(triggerMenu(pt(3, -2), "closed"));
+    VERIFY_UNDO_REDO(steps, oldPath, oldPath + " -- cycle");
+    QVERIFY(triggerMenu(pt(1.5, -1.5), "closed"));
+    QCOMPARE(lastPath(), oldPath);
+
+    // no point below the mouse
+    QVERIFY(!triggerMenu(pt(3, -2), "removePoint"));
+    steps = undoSteps();
+    QVERIFY(triggerMenu(pt(3, 0), "removePoint"));
+    VERIFY_UNDO_REDO(steps, oldPath, "(0cm, 0cm) -- (3cm, -3cm)");
+    s_doc->undo();
+
+    QVERIFY(triggerMenu(pt(3, -2), "insertPoint"));
+    QCOMPARE(s_doc->pathItems().last()->path()->data().pointCount(), 4);
+}
+
+void PathEditTest::testBend()
+{
+    createPath({{0, 0}, {4, 0}, {4, -3}});
+    const int steps = undoSteps();
+    click(pt(1, 0));
+
+    // the handle is in the middle
+    drag(pt(2, 0), pt(2, 0.55));
+    VERIFY_UNDO_REDO(steps, "(0cm, 0cm) -- (4cm, 0cm) -- (4cm, -3cm)",
+                            "(0cm, 0cm) to[bend left=30] (4cm, 0cm) -- (4cm, -3cm)");
+
+    // back to a line
+    const QPointF middle = s_doc->pathItems().last()->geometry().segments()[0].path.pointAtPercent(0.5);
+    drag(middle, pt(2, 0));
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (4cm, 0cm) -- (4cm, -3cm)"));
+}
+
+void PathEditTest::testBendClosingLine()
+{
+    auto item = createPath({{0, 0}, {4, 0}, {4, -4}});
+    PathData data = item->path()->data();
+    data.closed = true;
+    item->path()->setData(data);
+    const int steps = undoSteps();
+
+    click(pt(1, -1));
+    QCOMPARE(s_doc->pathSelection()->activeSegment(), 2);
+    drag(pt(2, -2), pt(1, -3));
+    QCOMPARE(undoSteps(), steps + 1);
+    QCOMPARE(item->path()->data().pointCount(), 4);
+    QVERIFY(segmentType(item->path()->data().segments[2]) == tikz::SegmentType::BendCurve);
+    QCOMPARE(segmentEnd(item->path()->data().segments[2]), item->path()->data().start);
+    s_doc->undo();
+    QVERIFY(item->path()->data() == data);
+}
+
+void PathEditTest::testControlPoints()
+{
+    createPath({{0, 0}, {3, 0}});
+    QVERIFY(triggerMenu(pt(2.5, 0), "bezier"));
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) .. controls +(1cm, 0cm) and +(-1cm, 0cm) .. (3cm, 0cm)"));
+
+    int steps = undoSteps();
+    drag(pt(1, 0), pt(1, 2));
+    VERIFY_UNDO_REDO(steps, "(0cm, 0cm) .. controls +(1cm, 0cm) and +(-1cm, 0cm) .. (3cm, 0cm)",
+                            "(0cm, 0cm) .. controls +(1cm, 2cm) and +(-1cm, 0cm) .. (3cm, 0cm)");
+    drag(pt(2, 0), pt(3, -1));
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) .. controls +(1cm, 2cm) and +(0cm, -1cm) .. (3cm, 0cm)"));
+
+    // control points move together with their point
+    drag(pt(3, 0), pt(4, 0));
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) .. controls +(1cm, 2cm) and +(0cm, -1cm) .. (4cm, 0cm)"));
+}
+
+void PathEditTest::testInOutControlPoints()
+{
+    auto item = createPath({{0, 0}, {4, 0}});
+    QVERIFY(triggerMenu(pt(3, 0), "in-out"));
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) to[out=0, in=180] (4cm, 0cm)"));
+
+    const int steps = undoSteps();
+    drag(item->geometry().segments()[0].control1, pt(0.05, 1.57));
+    VERIFY_UNDO_REDO(steps, "(0cm, 0cm) to[out=0, in=180] (4cm, 0cm)",
+                            "(0cm, 0cm) to[out=90, in=180] (4cm, 0cm)");
+}
+
+void PathEditTest::testDrawPath()
+{
+    const int steps = undoSteps();
+    s_view->setEditMode(TikzEditMode::ModePlaceEdge);
+
+    click(pt(0, 0));
+    click(pt(2, 0));
+    move(pt(2, -1));
+    // nothing changed so far
+    QCOMPARE(undoSteps(), steps);
+    QCOMPARE(s_doc->pathItems().size(), s_pathCount);
+
+    click(pt(2, -2));
+    key(Qt::Key_Return);
+    QCOMPARE(undoSteps(), steps + 1);
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (2cm, 0cm) -- (2cm, -2cm)"));
+
+    // edit the new path
+    QVERIFY(s_view->editMode() == TikzEditMode::ModeSelect);
+    QCOMPARE(s_doc->pathItems().size(), s_pathCount + 1);
+    QCOMPARE(s_doc->pathSelection()->path(), s_doc->pathItems().last()->path());
+    drag(pt(2, 0), pt(1, 1));
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (1cm, 1cm) -- (2cm, -2cm)"));
+
+    s_doc->undo();
+    s_doc->undo();
+    QCOMPARE(s_doc->pathItems().size(), s_pathCount);
+    QVERIFY(!s_doc->pathSelection()->path());
+    s_doc->redo();
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (2cm, 0cm) -- (2cm, -2cm)"));
+}
+
+void PathEditTest::testDrawClosedPath()
+{
+    s_view->setEditMode(TikzEditMode::ModePlaceEdge);
+    click(pt(0, 0));
+    click(pt(2, 0));
+    // too few points to close the path
+    click(pt(0, 0));
+    key(Qt::Key_Backspace);
+    click(pt(2, -2));
+    click(pt(0, 0));
+    QVERIFY(s_view->editMode() == TikzEditMode::ModeSelect);
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (2cm, 0cm) -- (2cm, -2cm) -- cycle"));
+}
+
+void PathEditTest::testDrawKeys()
+{
+    const int steps = undoSteps();
+    s_view->setEditMode(TikzEditMode::ModePlaceEdge);
+
+    // a single point is not a path
+    click(pt(0, 0));
+    key(Qt::Key_Return);
+    QVERIFY(s_view->editMode() == TikzEditMode::ModePlaceEdge);
+
+    // cancel the path, then leave the mode
+    click(pt(1, 0));
+    key(Qt::Key_Escape);
+    QVERIFY(s_view->editMode() == TikzEditMode::ModePlaceEdge);
+    key(Qt::Key_Backspace);
+    key(Qt::Key_Escape);
+    QVERIFY(s_view->editMode() == TikzEditMode::ModeSelect);
+    QCOMPARE(undoSteps(), steps);
+
+    // finish with a double click, which first is a normal click
+    s_view->setEditMode(TikzEditMode::ModePlaceEdge);
+    click(pt(0, -1));
+    click(pt(1, -1));
+    doubleClick(pt(3, -1));
+    QCOMPARE(lastPath(), QString("(0cm, -1cm) -- (1cm, -1cm) -- (3cm, -1cm)"));
+    QCOMPARE(undoSteps(), steps + 1);
+}
+
+void PathEditTest::testDrawAttachesNodes()
+{
+    auto node = s_doc->createNodeItem();
+    node->setPos(tikz::Pos(-2, 0, tikz::Unit::Centimeter));
+    node->style()->setShape(tikz::Shape::ShapeRectangle);
+    node->style()->setMinimumWidth(2.0_cm);
+    node->style()->setMinimumHeight(2.0_cm);
+    const QString name = node->node()->objectName();
+
+    s_view->setEditMode(TikzEditMode::ModePlaceEdge);
+    click(node->anchor("south"));
+    click(pt(1, 0));
+    // the node itself is between its center and its anchors
+    click(pt(-1.5, 0.5));
+    key(Qt::Key_Enter);
+    QCOMPARE(lastPath(), QString("(%1.south) -- (1cm, 0cm) -- (%1)").arg(name));
+    QVERIFY(!node->isSelected());
+}
+
+void PathEditTest::testUndoWhileDrawing()
+{
+    auto node = s_doc->createNodeItem();
+    s_view->setEditMode(TikzEditMode::ModePlaceEdge);
+    click(node->pos());
+    click(pt(2, -2));
+
+    // deletes the node, therefore the path is canceled
+    s_doc->undo();
+    move(pt(1, -1));
+    key(Qt::Key_Return);
+    QCOMPARE(s_doc->pathItems().size(), s_pathCount);
+    QVERIFY(s_view->editMode() == TikzEditMode::ModePlaceEdge);
+}
+
+void PathEditTest::testCloseWhileDrawing()
+{
+    // the document is closed with a preview or handles in the scene
+    s_view->setEditMode(TikzEditMode::ModePlaceEdge);
+    click(pt(0, 0));
+    click(pt(2, -2));
+    cleanup();
+
+    init();
+    createPath({{0, 0}, {3, 0}});
+    click(pt(1, 0));
+    cleanup();
+}
+
+void PathEditTest::testUndoOfSelectedPath()
+{
+    // undo deletes the selected path including its handles and properties
+    PropertyBrowser browser;
+    browser.setView(s_view.get());
+    createPath({{0, 0}, {3, 0}});
+    click(pt(1, 0));
+    QVERIFY(s_doc->pathSelection()->path());
+    while (s_doc->undoAvailable()) {
+        s_doc->undo();
+    }
+    QCOMPARE(s_doc->pathItems().size(), 0);
+    QVERIFY(!s_doc->pathSelection()->path());
+    while (s_doc->redoAvailable()) {
+        s_doc->redo();
+    }
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (3cm, 0cm)"));
+    click(pt(1, 0));
+    QCOMPARE(s_doc->pathSelection()->activeSegment(), 0);
+}
+
+// kate: indent-width 4; replace-tabs on;

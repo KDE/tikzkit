@@ -25,10 +25,14 @@
 namespace tikz {
 namespace ui {
 
+class DocumentPrivate;
+class TikzScene;
+
 /**
  * Depending on the selected items in the graphics scene, the ProxyTool
  * redirects all events to the correct tool. For instance, if a NodeItem
- * is selected, all events are redirected to the NodeTool.
+ * is selected, all events are redirected to the NodeTool. If the edit mode is
+ * TikzEditMode::ModePlaceEdge, the tool always is the DrawPathTool.
  */
 class ProxyTool : public AbstractTool
 {
@@ -38,7 +42,7 @@ class ProxyTool : public AbstractTool
         /**
          * Constructor with graphics scene @p scene.
          */
-        ProxyTool(tikz::ui::Document * doc, QGraphicsScene * scene);
+        ProxyTool(DocumentPrivate * doc, TikzScene * scene);
 
         /**
          * Virtual destructor.
@@ -49,6 +53,16 @@ class ProxyTool : public AbstractTool
     // sub classes: reimplement as needed
     //
     public:
+        /**
+         * Returns the value of the current tool.
+         */
+        bool grabsEvents() const override;
+
+        /**
+         * This function is called whenever a mouse button is double clicked.
+         */
+        void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event) override;
+
         /**
          * This function is called whenever the mouse enters the graphics scene.
          * The default implementation does nothing.
@@ -91,7 +105,8 @@ class ProxyTool : public AbstractTool
     //
     protected Q_SLOTS:
         /**
-         * This slot is called whenever the selection in the scene() changed.
+         * This slot is called whenever the selection in the scene() or the
+         * edit mode changed.
          * The correct tool to forward all events needs to be instantiated then.
          */
         void updateTool();
@@ -99,6 +114,8 @@ class ProxyTool : public AbstractTool
     private:
         // all events are redirected to this tool
         AbstractTool * m_tool;
+        DocumentPrivate * m_doc;
+        TikzScene * m_tikzScene;
 };
 
 }

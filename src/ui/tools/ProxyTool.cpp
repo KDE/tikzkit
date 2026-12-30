@@ -21,6 +21,9 @@
 #include "SelectTool.h"
 #include "NodeTool.h"
 #include "PathTool.h"
+#include "DocumentPrivate.h"
+#include "DrawPathTool.h"
+#include "TikzScene.h"
 #include "NodeItem.h"
 #include "PathItem.h"
 
@@ -32,12 +35,15 @@
 namespace tikz {
 namespace ui {
 
-ProxyTool::ProxyTool(tikz::ui::Document * doc, QGraphicsScene * graphicsScene)
+ProxyTool::ProxyTool(DocumentPrivate * doc, TikzScene * graphicsScene)
     : AbstractTool(doc, graphicsScene)
     , m_tool(nullptr)
+    , m_doc(doc)
+    , m_tikzScene(graphicsScene)
 {
     // keep track of selected items to always select correct tool
     connect(scene(), SIGNAL(selectionChanged()), this, SLOT(updateTool()));
+    connect(m_tikzScene, &TikzScene::editModeChanged, this, &ProxyTool::updateTool);
 
     // update tool once now
     updateTool();
@@ -45,6 +51,17 @@ ProxyTool::ProxyTool(tikz::ui::Document * doc, QGraphicsScene * graphicsScene)
 
 ProxyTool::~ProxyTool()
 {
+    delete m_tool;
+}
+
+bool ProxyTool::grabsEvents() const
+{
+    return m_tool->grabsEvents();
+}
+
+void ProxyTool::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
+{
+    m_tool->mouseDoubleClickEvent(event);
 }
 
 void ProxyTool::mouseEnteredScene()
@@ -83,6 +100,11 @@ void ProxyTool::updateTool()
     if (m_tool) {
         delete m_tool;
         m_tool = nullptr;
+    }
+
+    if (m_tikzScene->editMode() == TikzEditMode::ModePlaceEdge) {
+        m_tool = new DrawPathTool(m_doc, scene());
+        return;
     }
 
     QList<QGraphicsItem *> items = scene()->selectedItems();

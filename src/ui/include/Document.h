@@ -36,6 +36,7 @@ class MainWindow;
 
 class NodeItem;
 class PathItem;
+class PathSelection;
 
 class TIKZKITUI_EXPORT Document : public tikz::core::Document
 {
@@ -98,6 +99,11 @@ public:
      * Returns all PathItem%s in the DocumentPrivate.
      */
     virtual QVector<PathItem*> pathItems() const = 0;
+
+    /**
+     * Returns the active segment and point of the selected path.
+     */
+    virtual PathSelection * pathSelection() const = 0;
 
     /**
      * Creates a new NodeItem associated with this document.

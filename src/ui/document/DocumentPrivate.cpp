@@ -36,6 +36,7 @@
 
 #include "NodeItem.h"
 #include "PathItem.h"
+#include "PathSelection.h"
 #include "TikzScene.h"
 
 #include <QDebug>
@@ -70,7 +71,15 @@ DocumentPrivate::DocumentPrivate(QObject * parent)
     tikz::ui::EditorPrivate::self()->registerDocument(this);
 
     // create scene
+    m_pathSelection = new PathSelection(this);
     m_scene = new TikzScene(this);
+
+    // edit the segments of a path, if it is the only selected item
+    connect(m_scene, &TikzScene::selectionChanged, this, [this]() {
+        const auto items = m_scene->selectedItems();
+        const auto path = items.size() == 1 ? dynamic_cast<PathItem *>(items.first()) : nullptr;
+        m_pathSelection->setPath(path ? path->uid() : tikz::core::Uid());
+    });
 
     connect(m_scene, SIGNAL(editModeChanged(TikzEditMode)), this, SIGNAL(editModeChanged(TikzEditMode)));
     connect(this, SIGNAL(aboutToClear()), this, SLOT(clearDocumentPrivate()));
@@ -562,6 +571,11 @@ NodeItem * DocumentPrivate::nodeItemFromId(const tikz::core::Uid & uid) const
 
     Q_ASSERT(m_nodeMap.contains(uid));
     return m_nodeMap[uid];
+}
+
+PathSelection * DocumentPrivate::pathSelection() const
+{
+    return m_pathSelection;
 }
 
 PathGeometry::BorderFunction DocumentPrivate::nodeBorderFunction() const

@@ -120,6 +120,29 @@ class TIKZKITUI_EXPORT PathItem :  public TikzItem
          */
         void changed();
 
+        /**
+         * This signal is emitted if the user requests a context menu. The path is
+         * selected, and the segment at the mouse position is active, see
+         * PathSelection.
+         */
+        void contextMenuRequested(QGraphicsSceneContextMenuEvent * event);
+
+    protected:
+        /**
+         * Select the path, and activate the segment at the mouse position.
+         */
+        void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
+
+        /**
+         * Insert a point at the mouse position.
+         */
+        void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event) override;
+
+        /**
+         * Emit contextMenuRequested().
+         */
+        void contextMenuEvent(QGraphicsSceneContextMenuEvent * event) override;
+
     //
     // internal
     //

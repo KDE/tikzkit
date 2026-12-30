@@ -135,6 +135,11 @@ class DocumentPrivate : public tikz::ui::Document
         QVector<PathItem*> pathItems() const override;
 
         /**
+         * Returns the active segment and point of the selected path.
+         */
+        PathSelection * pathSelection() const override;
+
+        /**
          * Creates a new NodeItem associated with this document.
          * If the node is not needed anymore, delete it by
          * calling deleteNodeItem(nodeItem).
@@ -207,6 +212,11 @@ class DocumentPrivate : public tikz::ui::Document
         void clearDocumentPrivate();
 
     private:
+        /**
+         * Active segment and point of the selected path.
+         */
+        PathSelection * m_pathSelection = nullptr;
+
         /**
          * List of NodeItem%s.
          */

@@ -18,11 +18,14 @@ set(tikzkitui_SOURCES
     tools/ProxyTool.cpp
     tools/NodeTool.cpp
     tools/PathTool.cpp
+    tools/DrawPathTool.cpp
     tools/SelectTool.cpp
 
     paths/PathItem.cpp
     paths/PathGeometry.cpp
     paths/PathRenderer.cpp
+    paths/PathOperations.cpp
+    paths/PathSelection.cpp
 
     handle/Handle.cpp
     handle/ResizeHandle.cpp

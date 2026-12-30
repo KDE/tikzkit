@@ -64,8 +64,15 @@ TikzToolBox::TikzToolBox(tikz::ui::MainWindow * mainWin, QWidget * parent)
     createCoordAction->setIcon(QIcon::fromTheme("draw-circle", QIcon(":/icons/icons/edit-select.png")));
     createNodeAction->setText("Create Node");
     createNodeAction->setIcon(QIcon::fromTheme("draw-ellipse", QIcon(":/icons/icons/edit-select.png")));
-    createEdgeAction->setText("Create Edge");
+    createEdgeAction->setText("Draw Path");
     createEdgeAction->setIcon(QIcon::fromTheme("draw-line", QIcon(":/icons/icons/edit-select.png")));
+
+    selectAction->setToolTip("Select");
+    createCoordAction->setToolTip("Add Coordinate");
+    createNodeAction->setToolTip("Create Node");
+    createEdgeAction->setToolTip("Draw Path: click to add points, Enter or double click to finish,\n"
+                                 "click on the first point to close the path,\n"
+                                 "Backspace to remove the last point, Escape to cancel");
 
     selectAction->setCheckable(true);
     createCoordAction->setCheckable(true);

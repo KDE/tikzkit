@@ -47,7 +47,7 @@ class PathHandle : public Handle
         /**
          * Constructor.
          */
-        PathHandle(Role role, int index);
+        explicit PathHandle(Role role, int index);
 
         /**
          * Destructor

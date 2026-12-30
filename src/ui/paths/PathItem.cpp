@@ -22,11 +22,15 @@
 #include "DocumentPrivate.h"
 #include "NodeItem.h"
 #include "PathRenderer.h"
+#include "PathSelection.h"
 
 #include <tikz/core/Node.h>
 #include <tikz/core/Path.h>
 #include <tikz/core/Style.h>
 
+#include <QGraphicsScene>
+#include <QGraphicsSceneContextMenuEvent>
+#include <QGraphicsSceneMouseEvent>
 #include <QPainter>
 
 namespace tikz {
@@ -146,6 +150,46 @@ void PathItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option
     }
 
     d->renderer.paint(painter);
+}
+
+void PathItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
+{
+    // first select this path
+    TikzItem::mousePressEvent(event);
+
+    if (event->button() == Qt::LeftButton && isSelected()) {
+        document()->pathSelection()->setActiveSegment(geometry().segmentAt(event->scenePos()));
+    }
+}
+
+void PathItem::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
+{
+    TikzItem::mouseDoubleClickEvent(event);
+
+    // no path is active, if several items are selected
+    PathSelection * selection = document()->pathSelection();
+    if (event->button() == Qt::LeftButton && selection->path() == path()) {
+        selection->setActiveSegment(geometry().segmentAt(event->scenePos()));
+        selection->insertPoint(event->scenePos());
+        event->accept();
+    }
+}
+
+void PathItem::contextMenuEvent(QGraphicsSceneContextMenuEvent * event)
+{
+    if (!isSelected() || scene()->selectedItems().size() != 1) {
+        scene()->clearSelection();
+        setSelected(true);
+    }
+
+    PathSelection * selection = document()->pathSelection();
+    const int segment = geometry().segmentAt(event->scenePos());
+    if (selection->activeSegment() != segment) {
+        selection->setActiveSegment(segment);
+    }
+
+    Q_EMIT contextMenuRequested(event);
+    event->accept();
 }
 
 QRectF PathItem::boundingRect() const

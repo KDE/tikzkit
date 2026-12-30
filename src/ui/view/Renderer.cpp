@@ -87,6 +87,10 @@ Renderer::Renderer(DocumentPrivate * doc, QWidget * parent)
     m_grid->setUnit(doc->preferredUnit());
     m_hRuler->setUnit(doc->preferredUnit());
     m_vRuler->setUnit(doc->preferredUnit());
+
+    // tools and rulers follow the mouse, even if there are no items
+    setMouseTracking(true);
+    viewport()->setMouseTracking(true);
 }
 
 Renderer::~Renderer()

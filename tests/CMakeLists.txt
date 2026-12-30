@@ -45,6 +45,17 @@ add_executable(PathGeometryTest PathGeometryTest.cpp ShapeParser.cpp)
 target_link_libraries(PathGeometryTest Qt6::Core Qt6::Widgets Qt6::Test tikzkitcore tikzkitui)
 add_test(NAME PathGeometryTest COMMAND PathGeometryTest)
 
+# Path operations test
+add_executable(PathOperationsTest PathOperationsTest.cpp ShapeParser.cpp)
+target_link_libraries(PathOperationsTest Qt6::Core Qt6::Widgets Qt6::Test tikzkitcore tikzkitui)
+add_test(NAME PathOperationsTest COMMAND PathOperationsTest)
+
+# Path editing test: mouse, keyboard, context menu and property browser
+add_executable(PathEditTest PathEditTest.cpp)
+target_link_libraries(PathEditTest Qt6::Core Qt6::Widgets Qt6::Test tikzkitcore tikzkitui qtpropertybrowser)
+target_include_directories(PathEditTest PRIVATE ${CMAKE_SOURCE_DIR}/src/qtpropertybrowser/src)
+add_test(NAME PathEditTest COMMAND PathEditTest)
+
 # TikzDocument test
 set(TikzDocumentSrc tikzdocumenttest.cpp)
 add_executable(TikzDocumentTest ${TikzDocumentSrc})

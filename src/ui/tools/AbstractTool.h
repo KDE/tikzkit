@@ -25,6 +25,8 @@
 
 class QGraphicsSceneMouseEvent;
 class QKeyEvent;
+class QGraphicsSceneEvent;
+class QGraphicsView;
 class QPointF;
 class QGraphicsScene;
 
@@ -66,6 +68,13 @@ class TIKZKITUI_EXPORT AbstractTool : public QObject
          */
         tikz::ui::Document * document() const;
 
+        /**
+         * Returns true, if this tool processes all mouse events. Then, the items
+         * in the scene do not get mouse events at all.
+         * By default, the tool only gets mouse events not accepted by an item.
+         */
+        virtual bool grabsEvents() const;
+
     //
     // sub classes: reimplement as needed
     //
@@ -101,11 +110,23 @@ class TIKZKITUI_EXPORT AbstractTool : public QObject
         virtual void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) = 0;
 
         /**
+         * This function is called whenever a mouse button is double clicked, if
+         * the tool grabsEvents(). The default implementation does nothing.
+         */
+        virtual void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event);
+
+        /**
          * This function is called whenever a key is pressed.
          * By default, the key press event is ignored.
          * @param event key event
          */
         virtual void keyPressEvent(QKeyEvent * event);
+
+    protected:
+        /**
+         * Returns the view that sent @p event, or null if there is none.
+         */
+        static QGraphicsView * viewForEvent(QGraphicsSceneEvent * event);
 
     private:
         // pointer to the Document

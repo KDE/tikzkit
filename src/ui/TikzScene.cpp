@@ -70,6 +70,8 @@ TikzScene::TikzScene(DocumentPrivate * doc)
 
 TikzScene::~TikzScene()
 {
+    // tools remove their items from the scene
+    delete d->tool;
     delete d;
 }
 
@@ -81,6 +83,11 @@ DocumentPrivate * TikzScene::document() const
 void TikzScene::setEditMode(TikzEditMode mode)
 {
     if (mode != d->editMode) {
+        // new items are created without affecting the selected ones
+        if (mode != TikzEditMode::ModeSelect) {
+            clearSelection();
+        }
+
         d->editMode = mode;
 
         Q_EMIT editModeChanged(mode);
@@ -94,6 +101,12 @@ TikzEditMode TikzScene::editMode() const
 
 void TikzScene::mousePressEvent(QGraphicsSceneMouseEvent * event)
 {
+    if (d->tool->grabsEvents()) {
+        d->tool->mousePressEvent(event);
+        event->accept();
+        return;
+    }
+
     // first let QGraphicsScene do its work
     QGraphicsScene::mousePressEvent(event);
     if (event->isAccepted()) {
@@ -109,6 +122,12 @@ void TikzScene::mousePressEvent(QGraphicsSceneMouseEvent * event)
 
 void TikzScene::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
 {
+    if (d->tool->grabsEvents()) {
+        d->tool->mouseMoveEvent(event);
+        event->accept();
+        return;
+    }
+
     // first let QGraphicsScene do its work
     QGraphicsScene::mouseMoveEvent(event);
     if (event->isAccepted()) {
@@ -124,6 +143,12 @@ void TikzScene::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
 
 void TikzScene::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
 {
+    if (d->tool->grabsEvents()) {
+        d->tool->mouseReleaseEvent(event);
+        event->accept();
+        return;
+    }
+
     // first let QGraphicsScene do its work
     QGraphicsScene::mouseReleaseEvent(event);
     if (event->isAccepted()) {
@@ -134,6 +159,27 @@ void TikzScene::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
         d->tool->mouseReleaseEvent(event);
         event->accept();
     }
+}
+
+void TikzScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
+{
+    if (d->tool->grabsEvents()) {
+        d->tool->mouseDoubleClickEvent(event);
+        event->accept();
+        return;
+    }
+
+    QGraphicsScene::mouseDoubleClickEvent(event);
+}
+
+void TikzScene::contextMenuEvent(QGraphicsSceneContextMenuEvent * event)
+{
+    if (d->tool->grabsEvents()) {
+        event->accept();
+        return;
+    }
+
+    QGraphicsScene::contextMenuEvent(event);
 }
 
 void TikzScene::keyPressEvent(QKeyEvent * keyEvent)

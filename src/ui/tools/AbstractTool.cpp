@@ -20,6 +20,8 @@
 #include "AbstractTool.h"
 
 #include <QGraphicsScene>
+#include <QGraphicsSceneEvent>
+#include <QGraphicsView>
 #include <QKeyEvent>
 
 namespace tikz {
@@ -54,6 +56,22 @@ void AbstractTool::mouseEnteredScene()
 
 void AbstractTool::mouseLeftScene()
 {
+}
+
+bool AbstractTool::grabsEvents() const
+{
+    return false;
+}
+
+void AbstractTool::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
+{
+    Q_UNUSED(event)
+}
+
+QGraphicsView * AbstractTool::viewForEvent(QGraphicsSceneEvent * event)
+{
+    QWidget * viewport = event->widget();
+    return viewport ? qobject_cast<QGraphicsView *>(viewport->parent()) : nullptr;
 }
 
 void AbstractTool::keyPressEvent(QKeyEvent * event)

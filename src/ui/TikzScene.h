@@ -89,6 +89,16 @@ class TIKZKITUI_EXPORT TikzScene : public QGraphicsScene
         void mouseReleaseEvent(QGraphicsSceneMouseEvent * mouseEvent) override;
 
         /**
+         * Reimplemented to pass double clicks to tools that grab all events.
+         */
+        void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * mouseEvent) override;
+
+        /**
+         * Reimplemented to not show context menus while a tool grabs all events.
+         */
+        void contextMenuEvent(QGraphicsSceneContextMenuEvent * event) override;
+
+        /**
          * Reimplemented to pass key press events to tool handler.
          */
         void keyPressEvent(QKeyEvent * keyEvent) override;

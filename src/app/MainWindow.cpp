@@ -342,6 +342,7 @@ void MainWindow::mergeView(tikz::ui::View * view)
 
     // edit mode
     connect(m_toolBox, SIGNAL(editModeChanged(TikzEditMode)), view, SLOT(setEditMode(TikzEditMode)));
+    connect(view, &tikz::ui::View::editModeChanged, m_toolBox, &tikz::ui::TikzToolBox::setEditMode);
 
     updateWindowTitle();
     updateTikzCode();
@@ -378,6 +379,7 @@ void MainWindow::unmergeView(tikz::ui::View * view)
 
     // edit mode
     disconnect(m_toolBox, SIGNAL(editModeChanged(TikzEditMode)), view, SLOT(setEditMode(TikzEditMode)));
+    disconnect(view, &tikz::ui::View::editModeChanged, m_toolBox, &tikz::ui::TikzToolBox::setEditMode);
 
     disconnect(view->document(), SIGNAL(undoAvailableChanged(bool)), m_editUndo, SLOT(setEnabled(bool)));
     disconnect(view->document(), SIGNAL(redoAvailableChanged(bool)), m_editRedo, SLOT(setEnabled(bool)));

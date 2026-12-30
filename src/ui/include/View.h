@@ -126,6 +126,12 @@ Q_SIGNALS:
      */
     void mousePositionChanged(const tikz::Pos & pos);
 
+    /**
+     * This signal is emitted whenever the edit mode changed, for instance if a
+     * tool finished its work.
+     */
+    void editModeChanged(TikzEditMode mode);
+
 //
 // Selection methodes.
 //
