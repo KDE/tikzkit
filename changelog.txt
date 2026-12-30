@@ -1,0 +1,191 @@
+Path segments
+=============
+
+This file describes the changes on the branch work/rework_path since commit
+bdfde18 "Support clicking pdf preview fast consecutively".
+
+So far, a path was exactly one straight line. Now, a path is a list of segments.
+Each segment has its own type, and both the undo/redo framework and the user
+interface support all of them:
+
+    Type          TikZ code                                   Properties
+    ------------  ------------------------------------------  --------------------------
+    Line          (a) -- (b)
+    HVLine        (a) -| (b)
+    VHLine        (a) |- (b)
+    BendCurve     (a) to[bend left=30, looseness=1] (b)       bend angle, looseness
+    InOutCurve    (a) to[out=45, in=135, looseness=1] (b)     out, in angle, looseness
+    BezierCurve   (a) .. controls +(x) and +(y) .. (b)        two control points
+
+In addition, a path can be closed (-- cycle) and filled.
+
+
+1. How to test it
+-----------------
+
+Build and start the application as usual: the program is src/app/tikzkit in the
+build folder. Start it in a folder that contains ../data/properties.json, e.g. in
+the build folder, if it is a subfolder of the sources. This is the same as before.
+
+Draw a new path: click on the last button in the toolbox ("Draw Path").
+  Click                   add a point. On a node or one of its anchors (red
+                          circles), the path is attached to it.
+  Click on the first      close the path and finish. Requires at least 3 points.
+  point
+  Enter, double click     finish
+  Backspace               remove the last point
+  Escape                  cancel the path. Without path: back to "Select"
+The new path is selected afterwards, and the toolbox is back to "Select".
+
+Edit a path: click on it. The clicked segment is the active one (light blue).
+  Drag a green square     move a point. Snaps to the grid and to anchors. Hold
+                          Shift to disable the grid.
+  Drag the circle in the  bend a line or a bent curve in steps of 15 degree (without
+  middle                  steps: Shift). Drag it back to get a line again.
+  Drag the circles of     change the angles and looseness (In-Out), or the control
+  other curves            points (Bezier)
+  Double click            insert a point
+  Delete                  delete the active point (orange). If no point is active,
+                          delete the path. Escape deactivates the point.
+  Right click             change the type of the segment, insert or delete a point,
+                          close or open the path
+  Property browser        "Closed Path", "Segment Type", "Bend Angle", "Out Angle",
+                          "In Angle" and "Looseness" of the active segment. Not
+                          applicable properties are disabled.
+
+Every action is one step in the history. Try undo and redo after each of them.
+
+As before, E creates a path with one line at the origin, if nothing is selected.
+
+
+2. The commits
+--------------
+
+"Remove unused ellipse paths and curve properties"
+    Removes classes that were never used: EllipsePath, EllipsePathItem,
+    EllipseTool, BezierCurve, CurveHandle, ... The style properties bendAngle,
+    looseness, outAngle and inAngle had no effect. They belong to a segment now.
+
+"Build paths from segments"
+    The new model, its undo item, loading and saving, the export to TikZ, and the
+    geometry. EdgePath, EdgePathItem and LineTool are gone.
+
+"Draw paths with several segments like TikZ"
+    Corners, closed paths, filled paths, and curves. 11 new cases in ShapeTest.
+
+"Fix anchors of deleted nodes and missing changed() signals"
+    Old bugs found by the new tests, see section 5.
+
+"Edit and draw paths with several segments"
+    Handles, context menu, and the tool to draw new paths.
+
+"Show the active segment in the property browser"
+
+
+3. Design
+---------
+
+Model in tikzkitcore (src/core/path):
+
+  PathSegment.h     One struct per type of segment, which only contains the members
+                    this type needs. PathSegment is a std::variant of them. There are
+                    no optional members, no inheritance and no Uids for segments: a
+                    segment is a value.
+                    PathData is the entire course of a path: start, segments, closed.
+  Path              Path::data() and Path::setData(). To change a path, copy the
+                    data, modify it, and set it again.
+  UndoSetPathData   The only undo item to change the course of a path. It contains the
+                    old and the new PathData. Therefore, any new operation gets undo
+                    and redo for free. Changes in one transaction are merged.
+
+  To add a type: add a struct to PathSegment.h and a value to tikz::SegmentType. All
+  places that use std::visit() do not compile until they support the new type.
+
+View in tikzkitui (src/ui):
+
+  paths/PathGeometry        Computes the course of a path: border of nodes, control
+                            points, shortening, position of arrows.
+  paths/PathRenderer        Draws a PathGeometry with a style on a QPainter.
+  paths/PathOperations      Pure functions: convert a segment, insert and remove
+                            points, bend, move control points.
+  paths/PathSelection       Active segment and point of a document. This is a state of
+                            the view, and therefore not part of the undo history.
+  paths/SegmentProperties   The active segment as Qt properties.
+  paths/PathItem            Connects a path with the graphics scene.
+  handle/PathHandle         Handle for a point, a control point or to bend.
+  tools/PathTool            Edits the selected path.
+  tools/DrawPathTool        Draws a new path.
+
+Preparation for QML: only the last four depend on the graphics scene. The first five
+do not know QGraphicsView, QGraphicsItem or widgets. PathGeometry gets the border of
+nodes by a function, so it does not depend on NodeItem. PathSelection and
+SegmentProperties are QObjects with properties, which can be used by QML directly.
+What is still missing for QML: DocumentPrivate::nodeBorderFunction() asks the NodeItem.
+The shapes of nodes have to be separated from the scene in the same way as paths.
+
+File format: a path contains "start", "segments" and "closed". Old files with "start"
+and "end" are still loaded. Older versions of TikzKit cannot read new files.
+
+
+4. Drawing exactly like TikZ
+----------------------------
+
+The rules are taken from the sources of TikZ (tikz.code.tex,
+tikzlibrarytopaths.code.tex, pgfcorepathusage.code.tex), and compared with the
+coordinates that pgf writes to the PDF file:
+
+- A node without anchor interrupts the path. The exception are bent curves, where the
+  path continues at the border.
+- Arrows and shortening only affect the last part of a path. Closed paths have none.
+- "bend" angles are relative to the line between start and end, "out" and "in" are
+  not. If a node is rotated, only the point on its border rotates.
+- TikZ computes the distance of the control points with integers. PathGeometry does
+  the same.
+- Overlapping areas are filled (winding rule), corners are pointed up to a miter limit
+  of 10, both as in PDF.
+- The fill color of the document is exported with "every path/.style", since TikZ
+  does not apply it to paths otherwise.
+
+Known differences:
+
+- If a dashed and closed path starts and ends with a dash, PDF viewers draw a corner
+  between both. Qt does not.
+- If a curve at a node without anchor is converted to a Bezier curve, or if a point is
+  inserted into it, the start may move by about 1pt on the border of the node. TikZ
+  computes this point in a different way for Bezier curves.
+- Converting an asymmetric curve to "bend" changes it, since "bend" is symmetric.
+
+
+5. Other fixes
+--------------
+
+- Undo and redo did not emit changed(), if they only create or delete an entity. The
+  TikZ code in the main window was outdated in this case.
+- Undo could delete a node while its anchors were visible, which crashed later.
+- An assert failed for nodes with the shape "NoShape" when dragging a line.
+- The Delete key did nothing, if several items were selected.
+- Pointed corners were cut off at the bounding rectangle of the path.
+
+
+6. Tests
+--------
+
+PathTest             model, undo, redo, merging, deleted nodes, old and new files
+PathGeometryTest     31 paths against the coordinates of pgf
+PathOperationsTest   converting and splitting does not change the drawing
+PathEditTest         simulated mouse and key events, context menu, property browser.
+                     Each action is followed by undo and redo.
+ShapeTest            11 new cases path-*.tkz. The files support paths as in TikZ:
+                     path a.north -| (2cm, 3cm) to[bend left=30] b -- cycle
+
+EdgeTest was disabled and is replaced by PathTest.
+
+
+7. Not done
+-----------
+
+- Rectangle, ellipse, circle, arc and grid as segments, and gaps (move to) in a path
+- plot, svg and own "to path" styles
+- Labels (nodes) on a path
+- The tool only draws straight lines. Change the type afterwards.
+- "Add Coordinate" and "Create Node" in the toolbox still do nothing, as before
