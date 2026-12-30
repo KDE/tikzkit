@@ -20,8 +20,8 @@
 #include "SelectTool.h"
 
 #include "NodeItem.h"
-#include "EdgePathItem.h"
-#include <tikz/core/EdgePath.h>
+#include "PathItem.h"
+#include <tikz/core/Path.h>
 #include <tikz/core/Transaction.h>
 #include <tikz/core/Style.h>
 #include <tikz/core/UndoSetProperty.h>
@@ -83,8 +83,11 @@ void SelectTool::keyPressEvent(QKeyEvent * event)
 
     if (event->key() == Qt::Key_E) {
         tikz::core::Transaction transaction(document(), QStringLiteral("Create Edge"));
-        auto path = dynamic_cast<EdgePathItem *>(document()->createPathItem(tikz::PathType::Line));
-        path->edgePath()->setEndPos(tikz::Pos(1, 0, tikz::Unit::Centimeter));
+        auto path = document()->createPathItem();
+        tikz::core::PathData data(document());
+        const tikz::Pos end(1, 0, tikz::Unit::Centimeter);
+        data.segments.push_back(tikz::core::LineSegment{tikz::core::MetaPos(end.toString(), document())});
+        path->path()->setData(data);
         setProp(path->path()->styleUid(), "arrowHead", QVariant::fromValue(tikz::Arrow::ToArrow));
     }
 

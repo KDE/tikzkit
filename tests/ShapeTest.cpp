@@ -262,6 +262,11 @@ void ShapeTest::testParserErrors_data()
     QTest::newRow("duplicate node") << "node a\nnode a" << ":2: Invalid node name 'a'";
     QTest::newRow("unknown node") << "node a\nedge a -> b" << ":2: Unknown node 'b'";
     QTest::newRow("unknown anchor") << "node a\nedge a -> a.top" << ":2: Unknown anchor 'top'";
+    QTest::newRow("incomplete path") << "path (0cm, 0cm)" << ":1: Expected 'path start -- end'";
+    QTest::newRow("invalid cycle") << "path (0cm, 0cm) -| cycle" << ":1: Expected '-- cycle'";
+    QTest::newRow("unknown path option") << "path (0cm, 0cm) to[bent=3] (1cm, 0cm)" << ":1: Unknown option 'bent'";
+    QTest::newRow("invalid path option") << "path (0cm, 0cm) to[in=a] (1cm, 0cm)" << ":1: Invalid option 'in=a'";
+    QTest::newRow("unknown node in path") << "path (0cm, 0cm) -- a" << ":1: Unknown node 'a'";
     QTest::newRow("incomplete edge") << "node a\nedge a" << ":2: Expected 'edge start -> end'";
 }
 

@@ -35,11 +35,15 @@ add_executable(DocumentTest ${DocumentSrc})
 target_link_libraries(DocumentTest Qt6::Core Qt6::Test tikzkitcore)
 add_test(NAME DocumentTest COMMAND DocumentTest)
 
-# Edge test
-set(EdgeSrc edgetest.cpp)
-add_executable(EdgeTest ${EdgeSrc})
-target_link_libraries(EdgeTest Qt6::Core Qt6::Test tikzkitcore)
-add_test(NAME EdgeTest COMMAND EdgeTest)
+# Path test
+add_executable(PathTest PathTest.cpp)
+target_link_libraries(PathTest Qt6::Core Qt6::Test tikzkitcore)
+add_test(NAME PathTest COMMAND PathTest)
+
+# Path geometry test
+add_executable(PathGeometryTest PathGeometryTest.cpp ShapeParser.cpp)
+target_link_libraries(PathGeometryTest Qt6::Core Qt6::Widgets Qt6::Test tikzkitcore tikzkitui)
+add_test(NAME PathGeometryTest COMMAND PathGeometryTest)
 
 # TikzDocument test
 set(TikzDocumentSrc tikzdocumenttest.cpp)

@@ -23,6 +23,7 @@
 #include <QObject>
 
 #include "Entity.h"
+#include "PathSegment.h"
 #include "tikz.h"
 
 namespace tikz {
@@ -34,20 +35,14 @@ class Style;
 class Visitor;
 class PathPrivate;
 
+/**
+ * A path consists of a start position and any number of segments, see PathData.
+ * The style including the arrow tips belongs to the entire path, as in TikZ.
+ */
 class TIKZKITCORE_EXPORT Path : public Entity
 {
     Q_OBJECT
     Q_PROPERTY(Uid style READ styleUid WRITE setStyle)
-
-    //
-    // Path type
-    //
-    public:
-
-        /**
-         * Returns the element type of this edge.
-         */
-        virtual PathType type() const;
 
     public:
         /**
@@ -105,6 +100,19 @@ class TIKZKITCORE_EXPORT Path : public Entity
          */
         void setStyle(const Uid & styleUid);
 
+        /**
+         * Returns the course of this path: its start and all segments.
+         */
+        const PathData & data() const;
+
+        /**
+         * Set the course of this path to @p data.
+         * All changes in one Transaction are merged to a single undo item.
+         *
+         * The path emits changed() also if one of the nodes in @p data changes.
+         */
+        void setData(const PathData & data);
+
     //
     // internal to tikz::Document
     //
@@ -119,28 +127,11 @@ class TIKZKITCORE_EXPORT Path : public Entity
         Path(const Uid & uid);
 
         /**
-         * This function is called by Document::deletePath() right before the
-         * Path is deleted. Invoking the undo action will construct the path
-         * again. Therefore, this function needs to add all undo items so that
-         * the respective call of undo() will add properties of the Path again.
-         *
-         * @note: the Style of this path is taken care of. No need to put
-         *        this into the undo stack again.
-         *
-         * The default implementation is empty.
-         */
-        virtual void deconstruct();
-
-        /**
          * This function is called for all paths to notify that @p node is
-         * about to be deleted. If a path is attached to this node,
-         * detach it here such that the path is still consistent.
-         *
-         * The default implementation is empty.
-         *
-         * @p node Node that is about to be deleted
+         * about to be deleted. All points attached to @p node keep their
+         * position, but do not refer to the node anymore.
          */
-        virtual void detachFromNode(Node * node);
+        void detachFromNode(Node * node);
 
     //
     // internal
@@ -150,6 +141,12 @@ class TIKZKITCORE_EXPORT Path : public Entity
          * Private default constructor, not implemented
          */
         Path();
+
+        /**
+         * Set the course to @p data without creating an undo item.
+         */
+        void applyData(const PathData & data);
+
     private:
         PathPrivate * const d;
 };

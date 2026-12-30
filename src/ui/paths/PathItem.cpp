@@ -19,10 +19,15 @@
 
 #include "PathItem.h"
 
-#include <tikz/core/Path.h>
 #include "DocumentPrivate.h"
+#include "NodeItem.h"
+#include "PathRenderer.h"
 
-#include <QDebug>
+#include <tikz/core/Node.h>
+#include <tikz/core/Path.h>
+#include <tikz/core/Style.h>
+
+#include <QPainter>
 
 namespace tikz {
 namespace ui {
@@ -30,8 +35,30 @@ namespace ui {
 class PathPrivate
 {
     public:
-        // edge and nodes
         tikz::core::Path * path;
+
+        // everything below depends on the path, its style and its nodes, and is
+        // computed by updateCache() if required
+        bool dirty = true;
+        PathRenderer renderer;
+        QPainterPath hoverPath;
+        QPainterPath shapePath;
+
+        void updateCache(DocumentPrivate * doc)
+        {
+            if (! dirty) {
+                return;
+            }
+            dirty = false;
+
+            renderer.update(path->data(), path->style(), doc->nodeBorderFunction());
+
+            hoverPath = renderer.outline(1.0_mm);
+            shapePath = renderer.outline(2.0_mm);
+            if (renderer.isFilled()) {
+                shapePath = shapePath.united(renderer.geometry().path());
+            }
+        }
 };
 
 PathItem::PathItem(tikz::core::Path * path, QGraphicsItem * parent)
@@ -47,6 +74,7 @@ PathItem::PathItem(tikz::core::Path * path, QGraphicsItem * parent)
     setCacheMode(QGraphicsItem::DeviceCoordinateCache);
 
     // forward changed() signal
+    connect(d->path, SIGNAL(changed()), this, SLOT(slotUpdate()));
     connect(d->path, SIGNAL(changed()), this, SIGNAL(changed()));
 }
 
@@ -79,6 +107,67 @@ tikz::core::Uid PathItem::uid() const
 tikz::core::Style* PathItem::style() const
 {
     return d->path->style();
+}
+
+const PathGeometry & PathItem::geometry() const
+{
+    d->updateCache(document());
+    return d->renderer.geometry();
+}
+
+void PathItem::slotUpdate()
+{
+    // propagate change in geometry
+    prepareGeometryChange();
+
+    // mark as dirty
+    d->dirty = true;
+
+    // absolutely necessary to request repaint
+    update();
+}
+
+void PathItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option, QWidget * widget)
+{
+    Q_UNUSED(widget);
+    Q_UNUSED(option);
+
+    d->updateCache(document());
+
+    if (isHovered()) {
+        painter->save();
+        painter->setRenderHints(QPainter::Antialiasing);
+        QPen p(Qt::darkBlue);
+        p.setWidth(0);
+        painter->setPen(p);
+        painter->drawPath(d->hoverPath);
+        painter->fillPath(d->hoverPath, QColor(148, 202, 239));
+        painter->restore();
+    }
+
+    d->renderer.paint(painter);
+}
+
+QRectF PathItem::boundingRect() const
+{
+    d->updateCache(document());
+
+    return d->hoverPath.boundingRect().adjusted(-0.05, -0.05, 0.05, 0.05);
+}
+
+QPainterPath PathItem::shape() const
+{
+    d->updateCache(document());
+
+    return d->shapePath;
+}
+
+bool PathItem::contains(const QPointF & point) const
+{
+    d->updateCache(document());
+
+    return d->hoverPath.contains(point)
+        || (d->renderer.isFilled() && d->renderer.geometry().path().contains(point));
 }
 
 }

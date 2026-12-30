@@ -1,6 +1,6 @@
 /* This file is part of the TikZKit project.
  *
- * Copyright (C) 2013-2015 Dominik Haumann <dhaumann@kde.org>
+ * Copyright (C) 2026 Dominik Haumann <dhaumann@kde.org>
  *
  * This library is free software; you can redistribute it and/or modify
  * it under the terms of the GNU Library General Public License as published
@@ -17,39 +17,38 @@
  * <http://www.gnu.org/licenses/>.
  */
 
-#ifndef TIKZ_UNDO_SET_EDGE_POS_H
-#define TIKZ_UNDO_SET_EDGE_POS_H
+#ifndef TIKZ_UNDO_SET_PATH_DATA_H
+#define TIKZ_UNDO_SET_PATH_DATA_H
 
 #include "UndoItem.h"
-#include "tikz.h"
-#include "MetaPos.h"
+#include "PathSegment.h"
 #include "Uid.h"
 
 namespace tikz {
 namespace core {
 
-class EdgePath;
-
-class UndoSetEdgePos : public UndoItem
+/**
+ * Changes the start and the segments of a path. This is the only undo item for
+ * all changes of the course of a path, e.g. to move, insert or remove points, or
+ * to change the type of a segment.
+ */
+class UndoSetPathData : public UndoItem
 {
     public:
         /**
          * Constructor.
          */
-        UndoSetEdgePos(Document * doc);
+        UndoSetPathData(Document * doc);
 
         /**
-         * Constructor.
+         * Constructor. The current data of the path is used for undo.
          */
-        UndoSetEdgePos(EdgePath * path,
-                       const MetaPos & newPos,
-                       bool isStartNode,
-                       Document * doc);
+        UndoSetPathData(const Uid & pathUid, const PathData & newData);
 
         /**
          * Destructor
          */
-        virtual ~UndoSetEdgePos();
+        virtual ~UndoSetPathData();
 
         /**
          * Return uniq undo item id.
@@ -59,12 +58,12 @@ class UndoSetEdgePos : public UndoItem
         }
 
         /**
-         * Undo: disconnect edge again.
+         * Undo: set the old data.
          */
         void undo() override;
 
         /**
-         * Redo: connect edge
+         * Redo: set the new data.
          */
         void redo() override;
 
@@ -75,8 +74,8 @@ class UndoSetEdgePos : public UndoItem
 
     protected:
         /**
-         * Load the undo item state from the @p json object.
-         */
+        * Load the undo item state from the @p json object.
+        */
         void loadData(const QJsonObject & json) override;
 
         /**
@@ -85,30 +84,14 @@ class UndoSetEdgePos : public UndoItem
         QJsonObject saveData() const override;
 
     private:
-        /**
-         * The unique Edge id.
-         */
         Uid m_pathUid;
-
-        /**
-         * old anchor of the connection
-         */
-        tikz::core::MetaPos m_undoPos;
-
-        /**
-         * new anchor of the connection
-         */
-        tikz::core::MetaPos m_redoPos;
-
-        /**
-         * Is it start or end node?
-         */
-        bool m_isStart = false;
+        PathData m_undoData;
+        PathData m_redoData;
 };
 
 }
 }
 
-#endif // TIKZ_UNDO_SET_EDGE_POS_H
+#endif // TIKZ_UNDO_SET_PATH_DATA_H
 
 // kate: indent-width 4; replace-tabs on;

@@ -26,6 +26,7 @@
 #include <QGraphicsView>
 
 #include "DocumentPrivate.h"
+#include "Renderer.h"
 
 namespace tikz {
 namespace ui {
@@ -167,6 +168,18 @@ tikz::core::MetaPos AnchorManager::anchorAt(const QPointF & scenePos, QGraphicsV
         }
     }
 
+    return metaPos;
+}
+
+tikz::core::MetaPos AnchorManager::snappedPos(const QPointF & scenePos, QGraphicsView * view)
+{
+    tikz::core::MetaPos metaPos = anchorAt(scenePos, view);
+    if (! metaPos.node()) {
+        // later: preferred unit
+        const tikz::Pos pos = tikz::Pos(scenePos).convertTo(tikz::Unit::Centimeter);
+        const auto renderer = qobject_cast<Renderer *>(view);
+        metaPos.setPos(renderer ? renderer->snapPos(pos) : pos);
+    }
     return metaPos;
 }
 

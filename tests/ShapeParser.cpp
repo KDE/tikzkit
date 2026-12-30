@@ -19,8 +19,9 @@
 
 #include "ShapeParser.h"
 
-#include <tikz/core/EdgePath.h>
+#include <tikz/core/MetaPos.h>
 #include <tikz/core/Node.h>
+#include <tikz/core/Path.h>
 #include <tikz/core/Pos.h>
 #include <tikz/core/Style.h>
 #include <tikz/core/Value.h>
@@ -159,9 +160,11 @@ bool ShapeParser::parseLine(const QString & line)
         return parseNode(line.mid(5).trimmed());
     } else if (line.startsWith("edge ")) {
         return parseEdge(line.mid(5).trimmed());
+    } else if (line.startsWith("path ")) {
+        return parsePath(line.mid(5).trimmed());
     }
 
-    return fail(QString("Expected 'document', 'node', 'edge' or 'key = value', got '%1'").arg(line));
+    return fail(QString("Expected 'document', 'node', 'edge', 'path' or 'key = value', got '%1'").arg(line));
 }
 
 bool ShapeParser::parseNode(const QString & name)
@@ -185,49 +188,148 @@ bool ShapeParser::parseEdge(const QString & definition)
         return fail("Expected 'edge start -> end'");
     }
 
-    auto edge = qobject_cast<tikz::core::EdgePath *>(m_doc->createPath());
-    Q_ASSERT(edge);
+    tikz::core::PathData data(m_doc);
+    tikz::core::MetaPos end(m_doc);
+    if (!parsePosition(ends[0].trimmed(), data.start) || !parsePosition(ends[1].trimmed(), end)) {
+        return false;
+    }
+    data.segments.push_back(tikz::core::LineSegment{end});
+    createPath(data);
+    return true;
+}
 
-    for (int i = 0; i < 2; ++i) {
-        const bool isStart = i == 0;
-        const QString end = ends[i].trimmed();
+static bool toNumber(const QString & text, qreal * number)
+{
+    bool ok = false;
+    *number = text.toDouble(&ok);
+    return ok;
+}
 
-        // either a coordinate...
-        if (end.startsWith('(')) {
-            const QVariant pos = toPos(end);
-            if (!pos.isValid()) {
-                return fail(QString("Invalid position '%1'").arg(end));
-            }
-            isStart ? edge->setStartPos(pos.value<tikz::Pos>())
-                    : edge->setEndPos(pos.value<tikz::Pos>());
-            continue;
-        }
+bool ShapeParser::parsePath(const QString & definition)
+{
+    using namespace tikz::core;
 
-        // ... or a node with an optional anchor
-        const QString name = end.section('.', 0, 0);
-        const QString anchor = end.section('.', 1);
-        auto node = m_nodes.value(name);
-        if (!node) {
-            return fail(QString("Unknown node '%1'").arg(name));
-        }
-        for (auto item : m_doc->nodeItems()) {
-            if (item->node() == node && !item->supportedAnchors().contains(anchor)) {
-                return fail(QString("Unknown anchor '%1' of node '%2'").arg(anchor, name));
-            }
-        }
-        isStart ? edge->setStartNode(node) : edge->setEndNode(node);
-        isStart ? edge->setStartAnchor(anchor) : edge->setEndAnchor(anchor);
+    // All connections: -- -| |- to[...] and '.. controls +(...) and +(...) ..'
+    static const QRegularExpression connection(
+        "--|-\\||\\|-|to\\[([^\\]]*)\\]"
+        "|\\.\\.\\s*controls\\s*\\+(\\([^()]*\\))\\s*and\\s*\\+(\\([^()]*\\))\\s*\\.\\.");
+
+    PathData data(m_doc);
+    auto match = connection.match(definition);
+    if (!match.hasMatch()) {
+        return fail("Expected 'path start -- end'");
+    }
+    if (!parsePosition(definition.left(match.capturedStart()).trimmed(), data.start)) {
+        return false;
     }
 
-    m_entity = nullptr;
-    m_style = edge->style();
+    while (match.hasMatch()) {
+        const auto next = connection.match(definition, match.capturedEnd());
+        const int length = next.hasMatch() ? next.capturedStart() - match.capturedEnd() : -1;
+        const QString endText = definition.mid(match.capturedEnd(), length).trimmed();
+        const QString type = match.captured();
+
+        if (endText == "cycle") {
+            if (type != "--" || next.hasMatch()) {
+                return fail("Expected '-- cycle' at the end of the path");
+            }
+            data.closed = true;
+            break;
+        }
+
+        MetaPos end(m_doc);
+        if (!parsePosition(endText, end)) {
+            return false;
+        }
+
+        if (type == "--") {
+            data.segments.push_back(LineSegment{end});
+        } else if (type == "-|") {
+            data.segments.push_back(HVLineSegment{end});
+        } else if (type == "|-") {
+            data.segments.push_back(VHLineSegment{end});
+        } else if (type.startsWith("to")) {
+            BendSegment bend{end};
+            InOutSegment inOut{end};
+            bool isBend = false;
+            const QStringList options = match.captured(1).split(',');
+            for (const QString & option : options) {
+                const QString key = option.section('=', 0, 0).trimmed();
+                qreal value = 0;
+                if (!toNumber(option.section('=', 1).trimmed(), &value)) {
+                    return fail(QString("Invalid option '%1'").arg(option.trimmed()));
+                }
+                if (key == "bend left" || key == "bend right") {
+                    isBend = true;
+                    bend.angle = key == "bend left" ? value : -value;
+                } else if (key == "out") {
+                    inOut.out = value;
+                } else if (key == "in") {
+                    inOut.in = value;
+                } else if (key == "looseness") {
+                    bend.looseness = value;
+                    inOut.looseness = value;
+                } else {
+                    return fail(QString("Unknown option '%1'").arg(key));
+                }
+            }
+            data.segments.push_back(isBend ? PathSegment(bend) : PathSegment(inOut));
+        } else {
+            const QVariant control1 = toPos(match.captured(2));
+            const QVariant control2 = toPos(match.captured(3));
+            if (!control1.isValid() || !control2.isValid()) {
+                return fail(QString("Invalid control points '%1'").arg(type));
+            }
+            data.segments.push_back(BezierSegment{control1.value<tikz::Pos>(), control2.value<tikz::Pos>(), end});
+        }
+        match = next;
+    }
+
+    createPath(data);
     return true;
+}
+
+bool ShapeParser::parsePosition(const QString & text, tikz::core::MetaPos & metaPos)
+{
+    // either a coordinate...
+    if (text.startsWith('(')) {
+        const QVariant pos = toPos(text);
+        if (!pos.isValid()) {
+            return fail(QString("Invalid position '%1'").arg(text));
+        }
+        metaPos.setPos(pos.value<tikz::Pos>());
+        return true;
+    }
+
+    // ... or a node with an optional anchor
+    const QString name = text.section('.', 0, 0);
+    const QString anchor = text.section('.', 1);
+    auto node = m_nodes.value(name);
+    if (!node) {
+        return fail(QString("Unknown node '%1'").arg(name));
+    }
+    for (auto item : m_doc->nodeItems()) {
+        if (item->node() == node && !item->supportedAnchors().contains(anchor)) {
+            return fail(QString("Unknown anchor '%1' of node '%2'").arg(anchor, name));
+        }
+    }
+    metaPos.setNode(node);
+    metaPos.setAnchor(anchor);
+    return true;
+}
+
+void ShapeParser::createPath(const tikz::core::PathData & data)
+{
+    auto path = m_doc->createPath();
+    path->setData(data);
+    m_entity = nullptr;
+    m_style = path->style();
 }
 
 bool ShapeParser::parseProperty(const QString & key, const QString & value)
 {
     if (!m_style) {
-        return fail(QString("Property '%1' outside of 'document', 'node' or 'edge'").arg(key));
+        return fail(QString("Property '%1' outside of 'document', 'node', 'edge' or 'path'").arg(key));
     }
 
     // these are set by the parser itself

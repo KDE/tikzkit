@@ -17,17 +17,19 @@ set(tikzkitui_SOURCES
     tools/AbstractTool.cpp
     tools/ProxyTool.cpp
     tools/NodeTool.cpp
-    tools/LineTool.cpp
+    tools/PathTool.cpp
     tools/SelectTool.cpp
 
     paths/PathItem.cpp
-    paths/EdgePathItem.cpp
+    paths/PathGeometry.cpp
+    paths/PathRenderer.cpp
 
     handle/Handle.cpp
     handle/ResizeHandle.cpp
     handle/RotateHandle.cpp
     handle/MoveHandle.cpp
     handle/AnchorHandle.cpp
+    handle/PathHandle.cpp
 
     view/ViewPrivate.cpp
     view/Renderer.cpp

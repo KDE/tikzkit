@@ -19,7 +19,7 @@
 
 #include "Document.h"
 #include "Node.h"
-#include "EdgePath.h"
+#include "Path.h"
 #include "Style.h"
 
 #include "Transaction.h"
@@ -580,7 +580,7 @@ Entity * Document::createEntity(const Uid & uid, EntityType type)
             break;
         }
         case EntityType::Path: {
-            e = new EdgePath(PathType::Line, uid); // FIXME: only EdgePath right now
+            e = new Path(uid);
             e->setObjectName("Path " + uid.toString());
             break;
         }

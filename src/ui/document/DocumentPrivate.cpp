@@ -28,7 +28,6 @@
 
 //BEGIN DEBUG
 #include <tikz/core/Style.h>
-#include <tikz/core/EdgePath.h>
 //END DEBUG
 
 #include "EditorPrivate.h"
@@ -37,7 +36,6 @@
 
 #include "NodeItem.h"
 #include "PathItem.h"
-#include "EdgePathItem.h"
 #include "TikzScene.h"
 
 #include <QDebug>
@@ -50,6 +48,20 @@ static void setProp(const tikz::core::Uid & entity, const QString & key, const Q
 {
     entity.document()->addUndoItem(new tikz::core::UndoSetProperty(entity, key, value));
 }
+
+//BEGIN DEBUG
+static void connectNodes(tikz::core::Path * path, tikz::core::Node * start, tikz::core::Node * end,
+                         const QString & startAnchor = QString())
+{
+    tikz::core::PathData data(path->document());
+    data.start.setNode(start);
+    data.start.setAnchor(startAnchor);
+    tikz::core::MetaPos endPos(path->document());
+    endPos.setNode(end);
+    data.segments.push_back(tikz::core::LineSegment{endPos});
+    path->setData(data);
+}
+//END DEBUG
 
 DocumentPrivate::DocumentPrivate(QObject * parent)
     : tikz::ui::Document(this, parent)
@@ -147,14 +159,13 @@ View * DocumentPrivate::createView(QWidget * parent,
     beginTransaction("Create Paths");
 
     // add a line path
-    auto path = createPathItem(tikz::PathType::Line);
-    auto edge = qobject_cast<tikz::core::EdgePath*>(path->path());
+    auto path = createPathItem();
+    auto edge = path->path();
     setProp(edge->style()->uid(), "lineWidth", tikz::Value::semiThick());
     //setProp(edge->style()->uid(), "doubleLine", true);
     setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
     setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::ToArrow));
-    edge->setStartNode(item1->node());
-    edge->setEndNode(item2->node());
+    connectNodes(edge, item1->node(), item2->node());
     finishTransaction();
 
 #if 0
@@ -338,54 +349,46 @@ View * DocumentPrivate::createView(QWidget * parent,
         // paths
         //
         tikz::ui::PathItem* path = createPathItem();
-        auto edge = qobject_cast<tikz::core::EdgePath*>(path->path());
-        edge->setStartNode(n1->node());
-        edge->setEndNode(n2->node());
+        auto edge = path->path();
+        connectNodes(edge, n1->node(), n2->node());
         setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
         setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
         setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
 
         path = createPathItem();
-        edge = qobject_cast<tikz::core::EdgePath*>(path->path());
-        edge->setStartNode(n2->node());
-        edge->setEndNode(n3->node());
-        setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
-        edge->setStartAnchor("west");
-
-        path = createPathItem();
-        edge = qobject_cast<tikz::core::EdgePath*>(path->path());
-        edge->setStartNode(n2->node());
-        edge->setEndNode(n4->node());
+        edge = path->path();
+        connectNodes(edge, n2->node(), n3->node(), "west");
         setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
         setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
         setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
 
         path = createPathItem();
-        edge = qobject_cast<tikz::core::EdgePath*>(path->path());
-        edge->setStartNode(n2->node());
-        edge->setEndNode(n5->node());
+        edge = path->path();
+        connectNodes(edge, n2->node(), n4->node());
         setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
         setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
         setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
 
         path = createPathItem();
-        edge = qobject_cast<tikz::core::EdgePath*>(path->path());
-        edge->setStartNode(n2->node());
-        edge->setEndNode(n6->node());
+        edge = path->path();
+        connectNodes(edge, n2->node(), n5->node());
         setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
         setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
         setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
 
         path = createPathItem();
-        edge = qobject_cast<tikz::core::EdgePath*>(path->path());
-        edge->setStartNode(n2->node());
-        edge->setEndNode(n7->node());
+        edge = path->path();
+        connectNodes(edge, n2->node(), n6->node());
         setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
         setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
         setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
-        edge->setStartAnchor("east");
+
+        path = createPathItem();
+        edge = path->path();
+        connectNodes(edge, n2->node(), n7->node(), "east");
+        setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
+        setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
+        setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
 
         finishTransaction();
     }
@@ -431,7 +434,7 @@ NodeItem * DocumentPrivate::createNodeItem()
     return m_nodeMap[node->uid()];
 }
 
-tikz::ui::PathItem * DocumentPrivate::createPathItem(tikz::PathType type)
+tikz::ui::PathItem * DocumentPrivate::createPathItem()
 {
     // create path
     auto path = Document::createPath(); // FIXME: type
@@ -480,12 +483,12 @@ tikz::core::Entity * DocumentPrivate::createEntity(const tikz::core::Uid & uid, 
             break;
         }
         case tikz::EntityType::Path: {
-            auto path = qobject_cast<tikz::core::EdgePath *>(entity);
+            auto path = qobject_cast<tikz::core::Path *>(entity);
             Q_ASSERT(uid == path->uid());
             Q_ASSERT(! m_pathMap.contains(uid));
 
             // create GUI item
-            auto * pathItem = new tikz::ui::EdgePathItem(path);
+            auto * pathItem = new tikz::ui::PathItem(path);
             m_paths.append(pathItem);
             m_pathMap.insert(uid, pathItem);
 
@@ -559,6 +562,16 @@ NodeItem * DocumentPrivate::nodeItemFromId(const tikz::core::Uid & uid) const
 
     Q_ASSERT(m_nodeMap.contains(uid));
     return m_nodeMap[uid];
+}
+
+PathGeometry::BorderFunction DocumentPrivate::nodeBorderFunction() const
+{
+    return [this](const tikz::core::Node * node, qreal rad) {
+        // While moving a node, the position of its NodeItem is updated a bit later.
+        // Therefore, only use the NodeItem for the shape, but not for the position.
+        const NodeItem * nodeItem = nodeItemFromId(node->uid());
+        return nodeItem->contactPoint(QString(), rad) - nodeItem->pos() + QPointF(node->pos());
+    };
 }
 
 tikz::ui::PathItem * DocumentPrivate::pathItemFromId(const tikz::core::Uid & uid) const

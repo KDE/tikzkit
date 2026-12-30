@@ -21,6 +21,11 @@
 #include "Style.h"
 #include "Visitor.h"
 #include "Document.h"
+#include "Node.h"
+#include "UndoSetPathData.h"
+
+#include <algorithm>
+#include <vector>
 
 namespace tikz {
 namespace core {
@@ -28,14 +33,22 @@ namespace core {
 class PathPrivate
 {
     public:
-        // this edge's style
+        PathPrivate(Document * doc) : data(doc) {}
+
+        // this path's style
         Uid styleUid;
         Style * style = nullptr;
+
+        // start and all segments
+        PathData data;
+
+        // connections to the changed() signal of all nodes in data
+        std::vector<QMetaObject::Connection> nodeConnections;
 };
 
 Path::Path(const Uid & uid)
     : Entity(uid)
-    , d(new PathPrivate())
+    , d(new PathPrivate(uid.document()))
 {
     setStyle(Uid());
 }
@@ -55,18 +68,20 @@ tikz::EntityType Path::entityType() const
     return EntityType::Path;
 }
 
-PathType Path::type() const
-{
-    return PathType::Invalid;
-}
-
-void Path::deconstruct()
-{
-}
-
 void Path::detachFromNode(Node * node)
 {
-    Q_UNUSED(node)
+    Q_ASSERT(node != nullptr);
+
+    PathData newData = d->data;
+    for (int i = 0; i < newData.pointCount(); ++i) {
+        if (newData.point(i).node() == node) {
+            // keeps the current position
+            MetaPos pos = newData.point(i);
+            pos.setNode(nullptr);
+            newData.setPoint(i, pos);
+        }
+    }
+    setData(newData);
 }
 
 bool Path::accept(Visitor & visitor)
@@ -84,13 +99,14 @@ void Path::loadData(const QJsonObject & json)
         setStyle(styleId);
     }
 
-    // TODO: also load path type
-    //const QString type = m_root["paths"].toObject()["path-" + uid.toString()].toObject()["type"].toString();
+    PathData newData(document());
+    newData.load(json);
+    applyData(newData);
 }
 
 QJsonObject Path::saveData() const
 {
-    QJsonObject json = Entity::saveData();
+    QJsonObject json = d->data.save();
 
     json["style"] = style()->uid().toString();
 
@@ -126,107 +142,47 @@ void Path::setStyle(const Uid & styleUid)
     connect(style(), SIGNAL(changed()), this, SLOT(emitChangedIfNeeded()));
 }
 
-// Edge * Path::createEdge(int index)
-// {
-//     // sanity check
-//     Q_ASSERT(index <= d->edges.size());
-//
-//     // negative index: append item
-//     if (index < 0) {
-//         index = d->edges.size();
-//     }
-//
-//     Edge * edge = 0;
-//
-//     if (document()->undoActive()) {
-//         ConfigTransaction transaction(this);
-//
-//         // create and insert edge
-//         edge = new Edge(this);
-//
-//         // insert edge
-//         d->edges.insert(index, edge);
-//     } else {
-//         // create edge via undo system
-//         document()->addUndoItem(new UndoCreateEdge(uid(), index, document()));
-//         Q_ASSERT(index < d->edges.size());
-//
-//         // return newly created edge
-//         edge = d->edges[index];
-//     }
-//
-//     return edge;
-// }
-//
-// void Path::deleteEdge(Edge * edge)
-// {
-//     const int index = d->edges.indexOf(edge);
-//     Q_ASSERT(index >= 0);
-//
-//     deleteEdge(index);
-// }
-//
-// void Path::deleteEdge(int index)
-// {
-//     Q_ASSERT(index >= 0);
-//     Q_ASSERT(index < d->edges.size());
-//
-//     if (document()->undoActive()) {
-//         ConfigTransaction transaction(this);
-//
-//         // get edge to delete
-//         Edge * edge = d->edges[index];
-//
-//         // remove edge
-//         d->edges.remove(index);
-//
-//         // finally delete edge
-//         delete edge;
-//     } else {
-//         // create edge via undo system
-//         document()->addUndoItem(new UndoDeleteEdge(uid(), index, document()));
-//     }
-// }
-//
-// Edge* Path::edge(int i)
-// {
-//     Q_ASSERT(i >= 0);
-//     Q_ASSERT(i < d->edges.count());
-//
-//     return d->edges[i];
-// }
-//
-// int Path::edgeIndex(const Edge * edge) const
-// {
-//     Q_ASSERT(edge != 0);
-//     const int index = d->edges.indexOf(const_cast<Edge*>(edge));
-//     Q_ASSERT(index >= 0);
-//     return index;
-// }
-//
-// int Path::edgeCount() const
-// {
-//     return d->edges.count();
-// }
-//
-// bool Path::isClosed() const
-// {
-//     // FIXME: implement
-//     return false;
-// }
-//
-// void Path::setClosed(bool closed)
-// {
-//     if (closed == isClosed())
-//         return;
-//
-//     if (closed) {
-//         Edge * edge = createEdge();
-//         // FIXME: implement
-//     } else {
-//         // FIXME: implement
-//     }
-// }
+const PathData & Path::data() const
+{
+    return d->data;
+}
+
+void Path::setData(const PathData & data)
+{
+    if (d->data == data) {
+        return;
+    }
+
+    if (document()->undoActive()) {
+        applyData(data);
+    } else {
+        // create new undo item, push will call ::redo()
+        document()->addUndoItem(new UndoSetPathData(uid(), data));
+    }
+}
+
+void Path::applyData(const PathData & data)
+{
+    ConfigTransaction transaction(this);
+
+    for (const auto & connection : d->nodeConnections) {
+        disconnect(connection);
+    }
+    d->nodeConnections.clear();
+
+    d->data = data;
+
+    // follow all nodes; a node may be used several times
+    std::vector<Node *> nodes;
+    for (int i = 0; i < d->data.pointCount(); ++i) {
+        Node * node = d->data.point(i).node();
+        if (node && std::find(nodes.begin(), nodes.end(), node) == nodes.end()) {
+            nodes.push_back(node);
+            d->nodeConnections.push_back(connect(node, &ConfigObject::changed,
+                                                 this, &ConfigObject::emitChangedIfNeeded));
+        }
+    }
+}
 
 }
 }

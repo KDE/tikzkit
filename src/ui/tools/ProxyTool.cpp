@@ -20,11 +20,9 @@
 #include "ProxyTool.h"
 #include "SelectTool.h"
 #include "NodeTool.h"
-#include "LineTool.h"
+#include "PathTool.h"
 #include "NodeItem.h"
 #include "PathItem.h"
-
-#include <tikz/core/Path.h>
 
 #include <QGraphicsScene>
 #include <QKeyEvent>
@@ -92,18 +90,7 @@ void ProxyTool::updateTool()
         if (dynamic_cast<NodeItem *>(items[0])) {
             m_tool = new NodeTool(static_cast<NodeItem *>(items[0]), scene());
         } else if (dynamic_cast<tikz::ui::PathItem*>(items[0])) {
-            tikz::ui::PathItem * path = static_cast<tikz::ui::PathItem *>(items[0]);
-            const tikz::PathType type = path->path()->type();
-            switch (type) {
-                case tikz::PathType::Line: m_tool = new LineTool(path, scene()); break;
-                case tikz::PathType::HVLine: break;
-                case tikz::PathType::VHLine: break;
-                case tikz::PathType::BendCurve: break;
-                case tikz::PathType::InOutCurve: break;
-                case tikz::PathType::BezierCurve: break;
-                case tikz::PathType::Invalid: break;
-                default: Q_ASSERT(false);
-            }
+            m_tool = new PathTool(static_cast<tikz::ui::PathItem *>(items[0]), scene());
         }
     }
 

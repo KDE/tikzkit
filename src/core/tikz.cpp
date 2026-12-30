@@ -280,16 +280,15 @@ Arrow toEnum<Arrow>(const QString & arrow)
     return Arrow::NoArrow;
 }
 
-QString toString(tikz::PathType type)
+QString toString(tikz::SegmentType type)
 {
     switch (type) {
-        case PathType::Invalid: Q_ASSERT(false); return "to";
-        case PathType::Line: return "to";
-        case PathType::HVLine: return "-|";
-        case PathType::VHLine: return "|-";
-        case PathType::BendCurve: return "bend";
-        case PathType::InOutCurve: return "in-out";
-        case PathType::BezierCurve: return "bezier";
+        case SegmentType::Line: return "--";
+        case SegmentType::HVLine: return "-|";
+        case SegmentType::VHLine: return "|-";
+        case SegmentType::BendCurve: return "bend";
+        case SegmentType::InOutCurve: return "in-out";
+        case SegmentType::BezierCurve: return "bezier";
     }
 
     Q_ASSERT(false);
@@ -298,18 +297,18 @@ QString toString(tikz::PathType type)
 }
 
 template<>
-PathType toEnum<PathType>(const QString & type)
+SegmentType toEnum<SegmentType>(const QString & type)
 {
-    const PathType t
-        = (type == "to") ? PathType::Line
-        : (type == "-|") ? PathType::HVLine
-        : (type == "|-") ? PathType::VHLine
-        : (type == "bend") ? PathType::BendCurve
-        : (type == "in-out") ? PathType::InOutCurve
-        : (type == "bezier") ? PathType::BezierCurve
-        : PathType::Invalid;
+    const SegmentType t
+        = (type == "--") ? SegmentType::Line
+        : (type == "-|") ? SegmentType::HVLine
+        : (type == "|-") ? SegmentType::VHLine
+        : (type == "bend") ? SegmentType::BendCurve
+        : (type == "in-out") ? SegmentType::InOutCurve
+        : (type == "bezier") ? SegmentType::BezierCurve
+        : SegmentType::Line;
 
-    Q_ASSERT(t != PathType::Invalid);
+    Q_ASSERT(toString(t) == type);
 
     return t;
 }

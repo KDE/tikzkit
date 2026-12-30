@@ -21,6 +21,7 @@
 #define TIKZ_EXPORT_VISITOR_H
 
 #include "Visitor.h"
+#include "PathSegment.h"
 #include "TikzExport.h"
 
 #include <QVector>
@@ -94,6 +95,11 @@ class TikzExportVisitor : public Visitor
          * objectName() of the node, and not its Uid.
          */
         QString coordinate(const MetaPos & metaPos) const;
+
+        /**
+         * Returns the TikZ code of @p segment, e.g. "-| (n1.north)".
+         */
+        QString segmentCode(const PathSegment & segment) const;
 
         /**
          * Options for the document, nodes, and edges.

@@ -22,7 +22,6 @@
 #include "Document.h"
 #include "Node.h"
 #include "Path.h"
-#include "EdgePath.h"
 #include "MetaPos.h"
 #include "Style.h"
 
@@ -205,42 +204,15 @@ void TikzExportVisitor::visit(Path * path)
         options = "[" + options + "]";
     }
 
-    QString cmd;
-
-    switch (path->type()) {
-        case PathType::Line:
-        case PathType::HVLine:
-        case PathType::VHLine: {
-            auto edge = static_cast<tikz::core::EdgePath*>(path);
-            //
-            // compute start & end
-            //
-            const QString startCoord = coordinate(edge->startMetaPos());
-            const QString endCoord = coordinate(edge->endMetaPos());
-
-            //
-            // build connection string
-            //
-            QString to;
-            switch (edge->type()) {
-                case PathType::Line: to = "--"; break;
-                case PathType::HVLine: to = "-|"; break;
-                case PathType::VHLine: to = "|-"; break;
-                default: Q_ASSERT(false); break;
-            }
-            cmd = "\\draw" + options + " " + startCoord + " " + to + " " + endCoord + ";";
-        }
-        case PathType::BendCurve: {
-            break;
-        }
-        case PathType::InOutCurve: {
-            break;
-        }
-        case PathType::BezierCurve: {
-            break;
-        }
-        default: break;
+    const PathData & data = path->data();
+    QString cmd = "\\draw" + options + " " + coordinate(data.start);
+    for (const auto & segment : data.segments) {
+        cmd += " " + segmentCode(segment);
     }
+    if (data.closed) {
+        cmd += " -- cycle";
+    }
+    cmd += ";";
 
     //
     // finally add path to picture
@@ -253,6 +225,30 @@ void TikzExportVisitor::visit(Path * path)
 void TikzExportVisitor::visit(Style * style)
 {
     Q_UNUSED(style)
+}
+
+static QString curveOptions(const QString & options, qreal looseness)
+{
+    return "to[" + options + (looseness == 1.0 ? QString() : QString(", looseness=%1").arg(looseness)) + "] ";
+}
+
+QString TikzExportVisitor::segmentCode(const PathSegment & segment) const
+{
+    return std::visit(Overloaded {
+        [](const LineSegment &) { return QString("-- "); },
+        [](const HVLineSegment &) { return QString("-| "); },
+        [](const VHLineSegment &) { return QString("|- "); },
+        [](const BendSegment & s) {
+            return curveOptions(s.angle < 0 ? QString("bend right=%1").arg(-s.angle)
+                                            : QString("bend left=%1").arg(s.angle), s.looseness);
+        },
+        [](const InOutSegment & s) {
+            return curveOptions(QString("out=%1, in=%2").arg(s.out).arg(s.in), s.looseness);
+        },
+        [](const BezierSegment & s) {
+            return QString(".. controls +%1 and +%2 .. ").arg(s.control1.toString(), s.control2.toString());
+        }
+    }, segment) + coordinate(segmentEnd(segment));
 }
 
 QString TikzExportVisitor::coordinate(const MetaPos & metaPos) const

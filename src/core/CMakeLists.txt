@@ -26,9 +26,8 @@ add_library(tikzkitcore SHARED
     properties/PosProperty.cpp
 
     path/Path.cpp
-
-    path/edge/EdgePath.cpp
-    path/edge/UndoSetEdgePos.cpp
+    path/PathSegment.cpp
+    path/UndoSetPathData.cpp
 
     undo/UndoManager.cpp
     undo/UndoFactory.cpp
@@ -67,7 +66,6 @@ target_include_directories(tikzkitcore
     style/
     node
     path
-    path/edge
 )
 
 # kate: indent-width 4; replace-tabs on;

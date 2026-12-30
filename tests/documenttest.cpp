@@ -11,7 +11,6 @@
 
 #include <tikz/core/Document.h>
 #include <tikz/core/Node.h>
-#include <tikz/core/EdgePath.h>
 #include <tikz/core/MetaPos.h>
 #include <tikz/core/Path.h>
 #include <tikz/core/Style.h>
@@ -179,11 +178,14 @@ void DocumentTest::testTikzCodeNodeNames()
     b->setText("b");
     c->setText("c");
 
-    auto edge = qobject_cast<tikz::core::EdgePath *>(doc.createPath());
-    QVERIFY(edge);
-    edge->setStartNode(b);
-    edge->setEndNode(c);
-    edge->setEndAnchor("north east");
+    auto edge = doc.createPath();
+    tikz::core::PathData data(&doc);
+    data.start.setNode(b);
+    tikz::core::MetaPos end(&doc);
+    end.setNode(c);
+    end.setAnchor("north east");
+    data.segments.push_back(tikz::core::LineSegment{end});
+    edge->setData(data);
 
     // by default, nodes are named n1, n2, n3, ..., independent of their Uid
     QString code = doc.tikzCode();
@@ -193,9 +195,11 @@ void DocumentTest::testTikzCodeNodeNames()
     QVERIFY(code.contains("(n2) -- (n3.north east);"));
 
     // coordinates that do not refer to a node are not affected
-    edge->setStartPos(tikz::Pos(1, 2, tikz::Unit::Centimeter));
+    tikz::core::PathData coordinateData = data;
+    coordinateData.start.setPos(tikz::Pos(1, 2, tikz::Unit::Centimeter));
+    edge->setData(coordinateData);
     QVERIFY(doc.tikzCode().contains("(1cm, 2cm) -- (n3.north east);"));
-    edge->setStartNode(b);
+    edge->setData(data);
 
     // deleting a node does not rename other nodes
     const auto uid = a->uid();

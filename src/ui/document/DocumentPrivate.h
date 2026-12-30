@@ -24,6 +24,7 @@
 #include "tikzui_export.h"
 
 #include "Document.h"
+#include "PathGeometry.h"
 #include <tikz/core/MetaPos.h>
 
 class QGraphicsView;
@@ -145,7 +146,7 @@ class DocumentPrivate : public tikz::ui::Document
          * If the path is not needed anymore, delete it by
          * calling deletePathItem(pathItem).
          */
-        tikz::ui::PathItem * createPathItem(tikz::PathType type = tikz::PathType::Line) override;
+        tikz::ui::PathItem * createPathItem() override;
 
         /**
          * Remove @p node from the document by deleting the node object.
@@ -174,6 +175,11 @@ class DocumentPrivate : public tikz::ui::Document
          * @return null, if the id is -1, otherwise a valid pointer to the node
          */
         tikz::ui::PathItem * pathItemFromId(const tikz::core::Uid & uid) const;
+
+        /**
+         * Returns the function used by PathGeometry to get the border of nodes.
+         */
+        PathGeometry::BorderFunction nodeBorderFunction() const;
 
     //
     // internal: Undo / redo items manipulate with ID

@@ -1,6 +1,6 @@
 /* This file is part of the TikZKit project.
  *
- * Copyright (C) 2014 Dominik Haumann <dhaumann@kde.org>
+ * Copyright (C) 2026 Dominik Haumann <dhaumann@kde.org>
  *
  * This library is free software; you can redistribute it and/or modify
  * it under the terms of the GNU Library General Public License as published
@@ -17,14 +17,17 @@
  * <http://www.gnu.org/licenses/>.
  */
 
-#ifndef TIKZ_UI_LINE_TOOL_H
-#define TIKZ_UI_LINE_TOOL_H
+#ifndef TIKZ_UI_PATH_TOOL_H
+#define TIKZ_UI_PATH_TOOL_H
 
 #include "AbstractTool.h"
-#include "Handle.h"
 
+#include <QPointF>
 #include <QVector>
+
 #include <memory>
+
+class QGraphicsView;
 
 namespace tikz {
 namespace core {
@@ -32,17 +35,15 @@ class Transaction;
 }
 namespace ui {
 
-class PathItem;
-class EdgePathItem;
-
 class AnchorManager;
 class Handle;
+class PathHandle;
+class PathItem;
 
 /**
- * The LineTool allows to modify a tikz::ui::Path that represents
- * a straight line.
+ * The PathTool allows to modify the points of a path.
  */
-class LineTool : public AbstractTool
+class PathTool : public AbstractTool
 {
     Q_OBJECT
 
@@ -50,48 +51,29 @@ class LineTool : public AbstractTool
         /**
          * Constructor with graphics scene @p scene.
          */
-        LineTool(tikz::ui::PathItem * path, QGraphicsScene * scene);
+        PathTool(tikz::ui::PathItem * path, QGraphicsScene * scene);
 
         /**
          * Virtual destructor.
          */
-        virtual ~LineTool();
+        virtual ~PathTool();
 
     //
-    // sub classes: reimplement as needed
+    // AbstractTool overwrites: the handles process all mouse events
     //
     public:
-        /**
-         * This function is called whenever the mouse moves in the graphics
-         * scene.
-         */
         void mouseMoveEvent(QGraphicsSceneMouseEvent * event) override;
-
-        /**
-         * This function is called whenever a mouse button is pressed in the
-         * graphics scene.
-         */
         void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
-
-        /**
-         * This function is called whenever a mouse button is released in the
-         * graphics scene.
-         */
         void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
 
     //
-    // internal to LineTool
+    // internal to PathTool
     //
-    protected Q_SLOTS:
+    private Q_SLOTS:
         /**
-         * Make sure the handles are positioned at the correct location
+         * Create one handle per point, if required, and update their positions.
          */
-        void updateHandlePositions();
-
-        /**
-         * Create path handles for the path.
-         */
-        void createPathHandles();
+        void updateHandles();
 
         /**
          * This slot is called whenever a handle moved.
@@ -111,16 +93,9 @@ class LineTool : public AbstractTool
          */
         void handleMouseReleased(tikz::ui::Handle * handle, const QPointF & scenePos, QGraphicsView * view);
 
-    protected:
-        /**
-         * Get the handle position for a specific handle in scene coordinates.
-         */
-        QPointF handlePos(Handle::Position pos);
-
-
     private:
-        tikz::ui::EdgePathItem * m_path;
-        QVector<Handle *> m_handles;
+        tikz::ui::PathItem * m_path;
+        QVector<PathHandle *> m_handles;
         AnchorManager * m_anchorManager;
         std::unique_ptr<tikz::core::Transaction> m_transaction;
 };
@@ -128,6 +103,6 @@ class LineTool : public AbstractTool
 }
 }
 
-#endif // TIKZ_UI_LINE_TOOL_H
+#endif // TIKZ_UI_PATH_TOOL_H
 
 // kate: indent-width 4; replace-tabs on;

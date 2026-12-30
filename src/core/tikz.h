@@ -290,29 +290,28 @@ template<>
 TIKZKITCORE_EXPORT Arrow toEnum<Arrow>(const QString & arrow);
 
 /**
- * Available path types.
+ * Available types of path segments, see tikz::core::PathSegment.
  */
-enum class PathType : int {
-    Invalid = 0,
-    Line, // (a) -- (b)
+enum class SegmentType : int {
+    Line = 0, // (a) -- (b)
     HVLine, // (a) -| (b)
     VHLine, // (a) |- (b)
     BendCurve, // (a) to[bend left=20, looseness=1.2] (b)
     InOutCurve, // (a) to[in=20, out=30] (b)
-    BezierCurve // (a) .. controls (b) and (c) .. (d)
+    BezierCurve // (a) .. controls +(b) and +(c) .. (d)
 };
-Q_ENUM_NS(PathType)
+Q_ENUM_NS(SegmentType)
 
 /**
- * Convert PathType @p type to a QString.
+ * Convert SegmentType @p type to a QString.
  */
-TIKZKITCORE_EXPORT QString toString(tikz::PathType type);
+TIKZKITCORE_EXPORT QString toString(tikz::SegmentType type);
 
 /**
- * Convert the string @p type to an enum tikz::PathType.
+ * Convert the string @p type to an enum tikz::SegmentType.
  */
 template<>
-TIKZKITCORE_EXPORT PathType toEnum<PathType>(const QString & type);
+TIKZKITCORE_EXPORT SegmentType toEnum<SegmentType>(const QString & type);
 
 }
 

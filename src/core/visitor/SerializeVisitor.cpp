@@ -22,7 +22,6 @@
 #include "Document.h"
 #include "Node.h"
 #include "Path.h"
-#include "EdgePath.h"
 #include "Style.h"
 
 #include <QJsonDocument>

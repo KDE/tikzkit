@@ -34,8 +34,15 @@ namespace core {
 namespace ui {
 
 class DocumentPrivate;
+class PathGeometry;
 class PathPrivate;
 
+/**
+ * Shows a tikz::core::Path in the graphics scene.
+ *
+ * This class only connects the path with the graphics scene. The course of the
+ * path is computed by PathGeometry, and drawn by PathRenderer.
+ */
 class TIKZKITUI_EXPORT PathItem :  public TikzItem
 {
     Q_OBJECT
@@ -63,7 +70,6 @@ class TIKZKITUI_EXPORT PathItem :  public TikzItem
 
         /**
          * Returns the pointer to the associated Path.
-         * @warning Use setStartNode() and setEndNode() to change nodes
          */
         tikz::core::Path * path() const;
 
@@ -78,6 +84,35 @@ class TIKZKITUI_EXPORT PathItem :  public TikzItem
          */
         tikz::core::Style* style() const;
 
+        /**
+         * Returns the current course of the path in scene coordinates.
+         */
+        const PathGeometry & geometry() const;
+
+    //
+    // QGraphicsItem overwrites
+    //
+    public:
+        /**
+         * Draw the path.
+         */
+        void paint(QPainter * painter, const QStyleOptionGraphicsItem * option, QWidget * widget = nullptr) override;
+
+        /**
+         * Returns the bounding rect of the path including the area for hovering.
+         */
+        QRectF boundingRect() const override;
+
+        /**
+         * Returns the area that reacts to the mouse.
+         */
+        QPainterPath shape() const override;
+
+        /**
+         * Returns true, if @p point is on the path.
+         */
+        bool contains(const QPointF & point) const override;
+
     Q_SIGNALS:
         /**
          * This signal is emitted whenever this path changes in any way.
@@ -88,6 +123,12 @@ class TIKZKITUI_EXPORT PathItem :  public TikzItem
     //
     // internal
     //
+    private Q_SLOTS:
+        /**
+         * Called when the path, its style or one of its nodes changed.
+         */
+        void slotUpdate();
+
     private:
         /**
          * Private default constructor, not implemented

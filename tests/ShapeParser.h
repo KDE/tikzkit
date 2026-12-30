@@ -28,8 +28,10 @@
 namespace tikz {
 namespace core {
 class Entity;
+class MetaPos;
 class Node;
 class Style;
+struct PathData;
 }
 namespace ui {
 class Document;
@@ -56,14 +58,21 @@ class Document;
  *     penStyle = dashed
  *
  * edge (0cm, 0cm) -> (1cm, 2cm)
+ *
+ * path a.north -| (2cm, 3cm) to[bend left=30] b -- cycle
+ *     fillColor = #ff0000
  * @endcode
  *
  * - The keys are the names of the Qt properties of the Node or its Style. For
- *   'document' and 'edge', only the properties of the Style are available.
+ *   'document', 'edge' and 'path', only the properties of the Style are available.
  * - Enum values are the TikZ names, e.g. "densely dotted".
- * - Nodes must be defined before they are used by an edge.
+ * - Nodes must be defined before they are used by an edge or path.
  * - The '->' only separates start and end. Use the properties 'arrowTail' and
  *   'arrowHead' for arrows.
+ * - A path has the same syntax as in TikZ, but only supports the types of
+ *   tikz::SegmentType: '--', '-|', '|-', 'to[bend left=30, looseness=1]' or
+ *   'bend right', 'to[out=45, in=135, looseness=1]', and
+ *   '.. controls +(1cm, 0cm) and +(0cm, 1cm) ..'. '-- cycle' closes the path.
  */
 class ShapeParser
 {
@@ -84,8 +93,12 @@ private:
     bool parseLine(const QString & line);
     bool parseNode(const QString & name);
     bool parseEdge(const QString & definition);
+    bool parsePath(const QString & definition);
+    bool parsePosition(const QString & text, tikz::core::MetaPos & metaPos);
     bool parseProperty(const QString & key, const QString & value);
     bool fail(const QString & error);
+
+    void createPath(const tikz::core::PathData & data);
 
 private:
     tikz::ui::Document * m_doc = nullptr;

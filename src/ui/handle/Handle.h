@@ -17,8 +17,8 @@
  * <http://www.gnu.org/licenses/>.
  */
 
-#ifndef TIKZ_UI_PATH_HANDLE_H
-#define TIKZ_UI_PATH_HANDLE_H
+#ifndef TIKZ_UI_HANDLE_H
+#define TIKZ_UI_HANDLE_H
 
 #include <tikz/core/tikz.h>
 
@@ -49,10 +49,6 @@ class Handle : public TikzItem
             ResizePos,
 
             Center,
-
-            // used for lines
-            StartPos,
-            EndPos,
 
             UserPos
         };
@@ -208,6 +204,6 @@ class Handle : public TikzItem
 }
 }
 
-#endif // TIKZ_UI_PATH_HANDLE_H
+#endif // TIKZ_UI_HANDLE_H
 
 // kate: indent-width 4; replace-tabs on;

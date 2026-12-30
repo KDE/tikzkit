@@ -104,6 +104,12 @@ class AnchorManager : public QObject
         tikz::core::MetaPos anchorAt(const QPointF & scenePos,
                                      QGraphicsView * view);
 
+        /**
+         * Same as anchorAt(). In addition, positions without node snap to the grid.
+         */
+        tikz::core::MetaPos snappedPos(const QPointF & scenePos,
+                                       QGraphicsView * view);
+
     //
     // internal to the manager
     //
