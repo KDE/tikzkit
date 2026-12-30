@@ -1,0 +1,26 @@
+# dashes and double lines run around corners
+path (0cm, 0cm) -- (2cm, 0cm) -- (2cm, 1cm) -- (0cm, 1.5cm)
+    lineWidth = 2pt
+    penStyle = dashed
+
+path (3cm, 0cm) -- (5cm, 0cm) -- (4cm, 1.65cm) -- cycle
+    lineWidth = 2pt
+    penStyle = dashdotted
+
+path (0cm, -2cm) -- (2cm, -2cm) -- (0cm, -1cm)
+    lineWidth = 1pt
+    doubleLine = true
+    innerLineWidth = 2pt
+    innerLineColor = #ff0000
+
+path (3cm, -2cm) -| (5cm, -1cm) -- cycle
+    lineWidth = 1pt
+    doubleLine = true
+    innerLineWidth = 2pt
+
+path (6cm, -2cm) -| (8cm, 0cm) -| (6cm, 1cm)
+    lineWidth = 1pt
+    doubleLine = true
+    innerLineWidth = 2pt
+    penStyle = dashed
+    arrowHead = latex

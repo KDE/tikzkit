@@ -1,0 +1,8 @@
+\begin{tikzpicture}[very thick, align=center]
+\draw[line width=4pt] (0pt, 0pt) -- (3cm, 0cm) -- (0cm, 0.8cm);
+\draw[line width=4pt] (0cm, 2cm) -- (3cm, 2cm) -- (0cm, 2.65cm);
+\draw[line width=4pt] (0cm, 4cm) -- (3cm, 4cm) -- (0cm, 4.55cm);
+\draw[line width=4pt, draw=red] (5cm, 0cm) -- (8cm, 0cm) -- (5cm, 0.2cm);
+\draw[line width=4pt, draw=blue] (5cm, 2cm) -- (8cm, 2cm) -- (5cm, 2cm);
+\draw[line width=4pt] (5cm, 4cm) -- (8cm, 4cm) -- (7cm, 5cm) -- cycle;
+\end{tikzpicture}

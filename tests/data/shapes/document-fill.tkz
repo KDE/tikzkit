@@ -1,4 +1,4 @@
-# the fill color of the document applies to all nodes, unless they have their own
+# the fill color of the document applies to all nodes and paths, unless they have their own
 
 document
     fillColor = red
@@ -24,3 +24,12 @@ node c
 
 edge a -> b
     arrowHead = stealth
+
+path (0cm, 1cm) -- (1cm, 1cm) -- (1cm, 2cm)
+
+path (2cm, 1cm) -- (3cm, 1cm) -- (3cm, 2cm)
+    fillColor = blue
+
+# no fill color
+path (4cm, 1cm) -- (5cm, 1cm) -- (5cm, 2cm)
+    fillColor = transparent

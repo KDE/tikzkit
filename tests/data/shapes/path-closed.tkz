@@ -1,0 +1,25 @@
+# closed paths have no arrows and are not shortened
+document
+    lineWidth = 3pt
+
+node a
+    pos = (5cm, 0cm)
+    minimumWidth = 1cm
+    minimumHeight = 1cm
+
+path (0cm, 0cm) -- (2cm, 0cm) -- (1cm, 1.5cm) -- cycle
+    arrowHead = latex
+    arrowTail = latex
+    shortenStart = 5pt
+    shortenEnd = 5pt
+
+path (0cm, -2cm) -| (2cm, -1cm) -- (0cm, -1cm) -- cycle
+    penColor = #ff0000
+
+# only the part since the node is closed
+path (4cm, 2cm) -- a -- (7cm, 0cm) -- (7cm, 2cm) -- cycle
+    penColor = #0000ff
+
+# ends at a node: not closed
+path (4cm, -2cm) -- (6cm, -2cm) -- a -- cycle
+    arrowHead = latex

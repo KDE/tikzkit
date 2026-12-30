@@ -1,0 +1,16 @@
+# curves in dashed, double and filled paths
+path (0cm, 0cm) to[bend right=40] (3cm, 0cm) to[out=90, in=0] (1.5cm, 2cm) -- cycle
+    lineWidth = 2pt
+    fillColor = #ff0000
+
+path (4cm, 0cm) .. controls +(1cm, -1cm) and +(-1cm, -1cm) .. (7cm, 0cm) |- (4cm, 2cm) -- cycle
+    lineWidth = 2pt
+    penStyle = dashed
+    fillColor = #0000ff
+    fillOpacity = 0.4
+
+path (0cm, -3cm) to[bend left=60] (3cm, -3cm) -- (3cm, -2cm) to[out=0, in=90] (6cm, -3cm)
+    lineWidth = 1pt
+    doubleLine = true
+    innerLineWidth = 2.5pt
+    innerLineColor = #ff0000

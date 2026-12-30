@@ -100,8 +100,9 @@ QPen Painter::pen() const
     QPen pen(c);
     pen.setWidthF(d->style->penWidth().toPoint());
     pen.setCapStyle(Qt::FlatCap);
-    pen.setJoinStyle(Qt::MiterJoin);
-//    setMiterLimit
+    // same as in PDF: corners with a miter longer than 10 line widths are beveled
+    pen.setJoinStyle(Qt::SvgMiterJoin);
+    pen.setMiterLimit(10);
     return pen;
 }
 

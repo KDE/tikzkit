@@ -1,0 +1,32 @@
+node a
+    pos = (0cm, 0cm)
+    minimumWidth = 1cm
+    minimumHeight = 1cm
+node b
+    pos = (4cm, 1cm)
+    shape = ellipse
+    minimumWidth = 1.5cm
+    minimumHeight = 1cm
+node c
+    pos = (6cm, -1cm)
+    minimumWidth = 1cm
+    minimumHeight = 0.6cm
+    rotation = 30
+
+path a to[out=45, in=135] b
+    lineWidth = 2pt
+    arrowHead = latex
+path a to[out=0, in=180, looseness=1.5] b
+    lineWidth = 1pt
+    penColor = #ff0000
+    arrowTail = latex
+    arrowHead = to
+path b to[out=0, in=90] c -- (8cm, -1cm)
+    lineWidth = 2pt
+    penColor = #0000ff
+path a.south to[out=-90, in=200] c.south
+    lineWidth = 2pt
+    shortenStart = 5pt
+    shortenEnd = 5pt
+path (0cm, -3cm) to[out=0, in=180] (2cm, -4cm) to[out=0, in=180] (4cm, -3cm)
+    lineWidth = 3pt

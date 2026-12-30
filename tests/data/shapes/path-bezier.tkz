@@ -1,0 +1,31 @@
+node a
+    pos = (0cm, 0cm)
+    minimumWidth = 1cm
+    minimumHeight = 1cm
+node b
+    pos = (4cm, 1cm)
+    shape = circle
+    minimumWidth = 1cm
+
+path a .. controls +(1cm, 2cm) and +(-1cm, 2cm) .. b -- (6cm, 1cm)
+    lineWidth = 2pt
+path a.east .. controls +(1cm, 0cm) and +(-1cm, 0cm) .. b.west
+    lineWidth = 2pt
+    penColor = #ff0000
+    arrowTail = latex
+    arrowHead = latex
+path (0cm, -2cm) .. controls +(1cm, 2cm) and +(-1cm, -2cm) .. (4cm, -2cm) .. controls +(1cm, 2cm) and +(0cm, 1cm) .. (6cm, -2cm)
+    lineWidth = 2pt
+    shortenStart = 6pt
+    shortenEnd = 6pt
+# a control point at the end of the curve
+path (0cm, -4cm) .. controls +(1cm, 1cm) and +(0cm, 0cm) .. (3cm, -4cm)
+    lineWidth = 2pt
+    penColor = #0000ff
+    arrowTail = latex
+    arrowHead = latex
+path (4cm, -4cm) .. controls +(0cm, 0cm) and +(-1cm, 1cm) .. (7cm, -4cm)
+    lineWidth = 2pt
+    penColor = #0000ff
+    arrowTail = latex
+    arrowHead = latex

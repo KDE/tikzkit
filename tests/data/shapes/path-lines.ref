@@ -1,0 +1,6 @@
+\begin{tikzpicture}[very thick, align=center]
+\draw[line width=3pt] (0pt, 0pt) -- (2cm, 1cm) -- (3cm, 0cm);
+\draw[line width=3pt, draw=red] (0cm, -1cm) -| (2cm, -2cm) -| (4cm, -1cm);
+\draw[line width=3pt, draw=blue] (0cm, -3cm) |- (2cm, -4cm) |- (4cm, -3cm);
+\draw[line width=1pt] (5cm, 0cm) -- (6cm, 0cm) -| (7cm, -2cm) |- (5cm, -4cm);
+\end{tikzpicture}

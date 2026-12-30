@@ -1,0 +1,8 @@
+\begin{tikzpicture}[ultra thick, latex-to, align=center]
+\node[minimum size=1cm,draw] (a) at (2cm, 0cm) {};
+\draw[draw=red] (0pt, 0pt) -- (a) -- (4cm, 0cm) -- (5cm, 1cm);
+\draw (0cm, 2cm) -| (2cm, 1cm);
+\draw[shorten <=3pt, shorten >=6pt] (3cm, 1cm) |- (5cm, 2cm);
+\draw[draw=blue] (a.south) -- (2cm, -1cm) -| (a.east);
+\draw (0cm, -2cm) -- (0.05cm, -2cm) -- (3cm, -2cm) -- (3cm, -2.05cm);
+\end{tikzpicture}

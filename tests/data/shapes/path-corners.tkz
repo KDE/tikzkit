@@ -1,0 +1,20 @@
+# Corners are pointed up to an angle of about 11.5 degree, and cut off below.
+path (0cm, 0cm) -- (3cm, 0cm) -- (0cm, 0.8cm)
+    lineWidth = 4pt
+
+path (0cm, 2cm) -- (3cm, 2cm) -- (0cm, 2.65cm)
+    lineWidth = 4pt
+
+path (0cm, 4cm) -- (3cm, 4cm) -- (0cm, 4.55cm)
+    lineWidth = 4pt
+
+path (5cm, 0cm) -- (8cm, 0cm) -- (5cm, 0.2cm)
+    lineWidth = 4pt
+    penColor = #ff0000
+
+path (5cm, 2cm) -- (8cm, 2cm) -- (5cm, 2cm)
+    lineWidth = 4pt
+    penColor = #0000ff
+
+path (5cm, 4cm) -- (8cm, 4cm) -- (7cm, 5cm) -- cycle
+    lineWidth = 4pt

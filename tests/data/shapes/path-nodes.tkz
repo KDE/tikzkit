@@ -1,0 +1,34 @@
+# a node without anchor interrupts the path, a node with anchor does not
+document
+    lineWidth = 2pt
+
+node a
+    pos = (0cm, 0cm)
+    minimumWidth = 1cm
+    minimumHeight = 1cm
+node b
+    pos = (3cm, 1cm)
+    shape = circle
+    minimumWidth = 1cm
+node c
+    pos = (6cm, 0cm)
+    shape = diamond
+    minimumWidth = 1.5cm
+    minimumHeight = 1cm
+node d
+    pos = (3cm, -2cm)
+    shape = ellipse
+    minimumWidth = 1.6cm
+    minimumHeight = 1cm
+    rotation = 30
+
+path a -- b -- c -- d -- a
+    penColor = #ff0000
+
+path a -| d
+    penColor = #0000ff
+path c |- d
+    penColor = #0000ff
+
+path a.north -- b.north -- c.north
+path a.south |- d.south -| c.south

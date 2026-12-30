@@ -203,6 +203,15 @@ void PathGeometryTest::testCourse_data()
     QTest::newRow("a to[bend left=30] a")
         << "a to[bend left=30] a" << "0pt" << "0pt"
         << "M 0.00 0.00";
+    QTest::newRow("(0pt, 0pt) .. controls +(0pt, 0pt) and +(-10pt, 40pt) .. (100pt, 0pt) [shorten <=5pt]")
+        << "(0pt, 0pt) .. controls +(0pt, 0pt) and +(-10pt, 40pt) .. (100pt, 0pt)" << "5pt" << "0pt"
+        << "M 4.57 2.03 C 90.00 40.00 90.00 40.00 100.00 0.00";
+    QTest::newRow("(0pt, 0pt) .. controls +(0pt, 0pt) and +(-10pt, 40pt) .. (100pt, 0pt) [shorten >=5pt]")
+        << "(0pt, 0pt) .. controls +(0pt, 0pt) and +(-10pt, 40pt) .. (100pt, 0pt)" << "0pt" << "5pt"
+        << "M 0.00 0.00 C 0.00 0.00 90.00 40.00 98.79 4.85";
+    QTest::newRow("(0pt, 0pt) .. controls +(0pt, 0pt) and +(-10pt, 40pt) .. (100pt, 0pt) [shorten <=5pt,shorten >=5pt]")
+        << "(0pt, 0pt) .. controls +(0pt, 0pt) and +(-10pt, 40pt) .. (100pt, 0pt)" << "5pt" << "5pt"
+        << "M 4.57 2.03 C 90.00 40.00 90.00 40.00 98.79 4.85";
 }
 
 void PathGeometryTest::testCourse()

@@ -1,0 +1,26 @@
+# filled paths, open and closed, and with overlapping areas
+path (0cm, 0cm) -- (2cm, 0cm) -- (1cm, 1.5cm)
+    lineWidth = 2pt
+    fillColor = #ff0000
+
+path (3cm, 0cm) -- (5cm, 0cm) -- (4cm, 1.5cm) -- cycle
+    lineWidth = 2pt
+    fillColor = #0000ff
+
+# star: the center is filled
+path (1cm, -3cm) -- (2cm, -0.5cm) -- (3cm, -3cm) -- (0.7cm, -1.5cm) -- (3.3cm, -1.5cm) -- cycle
+    fillColor = #ff0000
+
+# transparent
+path (4cm, -3cm) -| (6cm, -1cm) -- cycle
+    lineWidth = 6pt
+    fillColor = #0000ff
+    fillOpacity = 0.5
+    penOpacity = 0.5
+
+# shortened
+path (7cm, 0cm) -- (7cm, -3cm) -- (9cm, -3cm)
+    lineWidth = 2pt
+    fillColor = #ff0000
+    shortenStart = 1cm
+    arrowHead = latex

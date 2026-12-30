@@ -69,7 +69,8 @@ QPainterPath PathRenderer::outline(const tikz::Value & margin) const
     }
 
     QPainterPathStroker pps;
-    pps.setJoinStyle(Qt::RoundJoin);
+    pps.setJoinStyle(Qt::SvgMiterJoin); // same as in Painter::pen()
+    pps.setMiterLimit(10);
     pps.setCapStyle(Qt::FlatCap);
     pps.setWidth(m_style->penWidth().toPoint() + margin.toPoint());
 

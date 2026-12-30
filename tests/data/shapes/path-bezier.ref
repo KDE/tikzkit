@@ -1,0 +1,9 @@
+\begin{tikzpicture}[very thick, align=center]
+\node[minimum size=1cm,draw] (a) at (0pt, 0pt) {};
+\node[circle, minimum width=1cm,draw] (b) at (4cm, 1cm) {};
+\draw[line width=2pt] (a) .. controls +(1cm, 2cm) and +(-1cm, 2cm) .. (b) -- (6cm, 1cm);
+\draw[line width=2pt, draw=red, latex-latex] (a.east) .. controls +(1cm, 0cm) and +(-1cm, 0cm) .. (b.west);
+\draw[line width=2pt, shorten <=6pt, shorten >=6pt] (0cm, -2cm) .. controls +(1cm, 2cm) and +(-1cm, -2cm) .. (4cm, -2cm) .. controls +(1cm, 2cm) and +(0cm, 1cm) .. (6cm, -2cm);
+\draw[line width=2pt, draw=blue, latex-latex] (0cm, -4cm) .. controls +(1cm, 1cm) and +(0cm, 0cm) .. (3cm, -4cm);
+\draw[line width=2pt, draw=blue, latex-latex] (4cm, -4cm) .. controls +(0cm, 0cm) and +(-1cm, 1cm) .. (7cm, -4cm);
+\end{tikzpicture}

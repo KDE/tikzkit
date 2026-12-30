@@ -1,0 +1,7 @@
+\begin{tikzpicture}[very thick, align=center]
+\draw[line width=2pt, dashed] (0pt, 0pt) -- (2cm, 0cm) -- (2cm, 1cm) -- (0cm, 1.5cm);
+\draw[line width=2pt, dashdotted] (3cm, 0cm) -- (5cm, 0cm) -- (4cm, 1.65cm) -- cycle;
+\draw[line width=1pt, double=red, double distance=2pt] (0cm, -2cm) -- (2cm, -2cm) -- (0cm, -1cm);
+\draw[line width=1pt, double, double distance=2pt] (3cm, -2cm) -| (5cm, -1cm) -- cycle;
+\draw[line width=1pt, dashed, double, double distance=2pt, -latex] (6cm, -2cm) -| (8cm, 0cm) -| (6cm, 1cm);
+\end{tikzpicture}

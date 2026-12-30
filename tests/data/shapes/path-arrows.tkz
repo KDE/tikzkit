@@ -1,0 +1,23 @@
+# arrows are only at the start and the end of the last part of a path
+document
+    lineWidth = 1.6pt
+    arrowTail = latex
+    arrowHead = to
+
+node a
+    pos = (2cm, 0cm)
+    minimumWidth = 1cm
+    minimumHeight = 1cm
+
+path (0cm, 0cm) -- a -- (4cm, 0cm) -- (5cm, 1cm)
+    penColor = #ff0000
+
+path (0cm, 2cm) -| (2cm, 1cm)
+path (3cm, 1cm) |- (5cm, 2cm)
+    shortenStart = 3pt
+    shortenEnd = 6pt
+path a.south -- (2cm, -1cm) -| a.east
+    penColor = #0000ff
+
+# the first and the last line are shorter than the arrow
+path (0cm, -2cm) -- (0.05cm, -2cm) -- (3cm, -2cm) -- (3cm, -2.05cm)

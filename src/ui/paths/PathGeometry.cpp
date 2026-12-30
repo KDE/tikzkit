@@ -351,13 +351,17 @@ void PathGeometry::shorten(qreal startDistance, qreal endDistance)
         --i;
     }
     Element & first = m_elements[i];
-    const Element & second = m_elements[i + 1];
+    Element & second = m_elements[i + 1];
     ref = second.pos;
     if (second.type == Element::CurveTo) {
         ref = !isSame(first.pos, second.control1) ? second.control1
             : !isSame(first.pos, second.control2) ? second.control2 : ref;
     }
     const QPointF startDirection = normalized(ref - first.pos);
+    if (second.type == Element::CurveTo && startDistance != 0 && isSame(first.pos, second.control1)) {
+        // pgf also uses the reference point as control point
+        second.control1 = ref;
+    }
     first.pos += startDistance * startDirection;
     m_tail = {first.pos, qRadiansToDegrees(std::atan2(-startDirection.y(), -startDirection.x()))};
 }

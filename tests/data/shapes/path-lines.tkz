@@ -1,0 +1,14 @@
+# several straight lines: --, -| and |-
+path (0cm, 0cm) -- (2cm, 1cm) -- (3cm, 0cm)
+    lineWidth = 3pt
+
+path (0cm, -1cm) -| (2cm, -2cm) -| (4cm, -1cm)
+    lineWidth = 3pt
+    penColor = #ff0000
+
+path (0cm, -3cm) |- (2cm, -4cm) |- (4cm, -3cm)
+    lineWidth = 3pt
+    penColor = #0000ff
+
+path (5cm, 0cm) -- (6cm, 0cm) -| (7cm, -2cm) |- (5cm, -4cm)
+    lineWidth = 1pt

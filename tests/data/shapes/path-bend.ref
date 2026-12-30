@@ -1,0 +1,10 @@
+\begin{tikzpicture}[very thick, align=center]
+\node[minimum size=1cm,draw] (a) at (0pt, 0pt) {};
+\node[circle, minimum width=1cm,draw] (b) at (4cm, 1cm) {};
+\node[minimum width=1cm, minimum height=0.6cm, rotate=30,draw] (c) at (6cm, -1cm) {};
+\draw[line width=2pt, -latex] (a) to[bend left=30] (b);
+\draw[line width=1pt, draw=red, stealth-to] (a) to[bend right=60] (b);
+\draw[line width=2pt, draw=blue] (a.south) to[bend right=20, looseness=2] (c) -- (8cm, -1cm);
+\draw[line width=2pt, shorten <=5pt, shorten >=5pt] (b.east) to[bend left=45] (c.north);
+\draw[line width=3pt] (0cm, -3cm) to[bend left=90] (2cm, -3cm) to[bend right=90] (4cm, -3cm) to[bend left=0] (6cm, -3cm);
+\end{tikzpicture}

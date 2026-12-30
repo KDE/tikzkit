@@ -161,16 +161,16 @@ void TikzExportVisitor::visit(Document * doc)
     // TikZ does not apply 'fill' and 'double' of the tikzpicture to nodes and
     // paths. Therefore, add them to each node and path.
     //
-    QStringList everyNode;
+    QStringList every;
     if (!isTransparent(style->fillColor())) {
-        everyNode << "fill=" + colorToString(style->fillColor());
+        every << "fill=" + colorToString(style->fillColor());
     }
     if (style->doubleLine()) {
-        everyNode << "double";
-        options << "every path/.style={double}";
+        every << "double";
     }
-    if (!everyNode.isEmpty()) {
-        options << "every node/.style={" + everyNode.join(", ") + "}";
+    if (!every.isEmpty()) {
+        options << "every path/.style={" + every.join(", ") + "}";
+        options << "every node/.style={" + every.join(", ") + "}";
     }
 
     m_tikzExport.setDocumentOptions(options.join(", "));

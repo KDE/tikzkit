@@ -1,0 +1,10 @@
+\begin{tikzpicture}[very thick, align=center]
+\node[minimum size=1cm,draw] (a) at (0pt, 0pt) {};
+\node[ellipse, minimum width=1.5cm, minimum height=1cm,draw] (b) at (4cm, 1cm) {};
+\node[minimum width=1cm, minimum height=0.6cm, rotate=30,draw] (c) at (6cm, -1cm) {};
+\draw[line width=2pt, -latex] (a) to[out=45, in=135] (b);
+\draw[line width=1pt, draw=red, latex-to] (a) to[out=0, in=180, looseness=1.5] (b);
+\draw[line width=2pt, draw=blue] (b) to[out=0, in=90] (c) -- (8cm, -1cm);
+\draw[line width=2pt, shorten <=5pt, shorten >=5pt] (a.south) to[out=-90, in=200] (c.south);
+\draw[line width=3pt] (0cm, -3cm) to[out=0, in=180] (2cm, -4cm) to[out=0, in=180] (4cm, -3cm);
+\end{tikzpicture}

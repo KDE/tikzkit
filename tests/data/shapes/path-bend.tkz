@@ -1,0 +1,32 @@
+node a
+    pos = (0cm, 0cm)
+    minimumWidth = 1cm
+    minimumHeight = 1cm
+node b
+    pos = (4cm, 1cm)
+    shape = circle
+    minimumWidth = 1cm
+node c
+    pos = (6cm, -1cm)
+    minimumWidth = 1cm
+    minimumHeight = 0.6cm
+    rotation = 30
+
+path a to[bend left=30] b
+    lineWidth = 2pt
+    arrowHead = latex
+path a to[bend right=60] b
+    lineWidth = 1pt
+    penColor = #ff0000
+    arrowTail = stealth
+    arrowHead = to
+# continues where the curve touches the border of the node
+path a.south to[bend right=20, looseness=2] c -- (8cm, -1cm)
+    lineWidth = 2pt
+    penColor = #0000ff
+path b.east to[bend left=45] c.north
+    lineWidth = 2pt
+    shortenStart = 5pt
+    shortenEnd = 5pt
+path (0cm, -3cm) to[bend left=90] (2cm, -3cm) to[bend right=90] (4cm, -3cm) to[bend left=0] (6cm, -3cm)
+    lineWidth = 3pt

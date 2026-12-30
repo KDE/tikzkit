@@ -1,0 +1,11 @@
+\begin{tikzpicture}[line width=2pt, align=center]
+\node[minimum size=1cm,draw] (a) at (0pt, 0pt) {};
+\node[circle, minimum width=1cm,draw] (b) at (3cm, 1cm) {};
+\node[diamond, minimum width=1.5cm, minimum height=1cm,draw] (c) at (6cm, 0cm) {};
+\node[ellipse, minimum width=1.6cm, minimum height=1cm, rotate=30,draw] (d) at (3cm, -2cm) {};
+\draw[draw=red] (a) -- (b) -- (c) -- (d) -- (a);
+\draw[draw=blue] (a) -| (d);
+\draw[draw=blue] (c) |- (d);
+\draw (a.north) -- (b.north) -- (c.north);
+\draw (a.south) |- (d.south) -| (c.south);
+\end{tikzpicture}

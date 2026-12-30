@@ -1,0 +1,7 @@
+\begin{tikzpicture}[line width=3pt, align=center]
+\node[minimum size=1cm,draw] (a) at (5cm, 0cm) {};
+\draw[latex-latex, shorten <=5pt, shorten >=5pt] (0pt, 0pt) -- (2cm, 0cm) -- (1cm, 1.5cm) -- cycle;
+\draw[draw=red] (0cm, -2cm) -| (2cm, -1cm) -- (0cm, -1cm) -- cycle;
+\draw[draw=blue] (4cm, 2cm) -- (a) -- (7cm, 0cm) -- (7cm, 2cm) -- cycle;
+\draw[-latex] (4cm, -2cm) -- (6cm, -2cm) -- (a) -- cycle;
+\end{tikzpicture}
