@@ -435,10 +435,6 @@ private:
     //
     Q_PROPERTY(tikz::Value radiusX READ radiusX WRITE setRadiusX RESET unsetRadiusX)
     Q_PROPERTY(tikz::Value radiusY READ radiusY WRITE setRadiusY RESET unsetRadiusY)
-    Q_PROPERTY(qreal bendAngle READ bendAngle WRITE setBendAngle RESET unsetBendAngle)
-    Q_PROPERTY(qreal looseness READ looseness WRITE setLooseness RESET unsetLooseness)
-    Q_PROPERTY(qreal outAngle READ outAngle WRITE setOutAngle RESET unsetOutAngle)
-    Q_PROPERTY(qreal inAngle READ inAngle WRITE setInAngle RESET unsetInAngle)
     Q_PROPERTY(tikz::Arrow arrowTail READ arrowTail WRITE setArrowTail RESET unsetArrowTail)
     Q_PROPERTY(tikz::Arrow arrowHead READ arrowHead WRITE setArrowHead RESET unsetArrowHead)
     Q_PROPERTY(tikz::Value shortenStart READ shortenStart WRITE setShortenStart RESET unsetShortenStart)
@@ -473,13 +469,11 @@ private:
     public Q_SLOTS:
         /**
          * Set the "x radius" of the ellipse to @p xradius.
-         * This value is used by tikz::EllipsePath.
          */
         Q_INVOKABLE void setRadiusX(const tikz::Value & xradius);
 
         /**
          * Set the "y radius" of the ellipse to @p yradius.
-         * This value is used by tikz::EllipsePath.
          */
         Q_INVOKABLE void setRadiusY(const tikz::Value & yradius);
 
@@ -492,138 +486,6 @@ private:
          * Unset the "y radius" property.
          */
         Q_INVOKABLE void unsetRadiusY();
-
-    public:
-        /**
-         * Get the bending angle in degrees.
-         * @note The return value is only of meaning if the edge type is BendCurve.
-         * @return The bending angle is always expressed as 'bend left'.
-         *         Therefore, negative values can be interpreted as positive with 'bend right'.
-         */
-        Q_INVOKABLE qreal bendAngle() const;
-
-        /**
-         * Check whether the bend angle is set.
-         */
-        Q_INVOKABLE bool bendAngleSet() const;
-
-    public Q_SLOTS:
-        /**
-         * Set the bending angle to @p angle.
-         * @note This value has an effect only if the edge type is BendCurve.
-         */
-        Q_INVOKABLE void setBendAngle(qreal angle);
-
-        /**
-         * Unset the bend angle property.
-         */
-        Q_INVOKABLE void unsetBendAngle();
-
-    public:
-        /**
-         * Get the looseness of the edge. The default value is 1.0.
-         * @note This value has an effect only if the edge type is set to
-         *       CurveMode::BendCurve or CurveMode::InOutCurve.
-         */
-        Q_INVOKABLE qreal looseness() const;
-
-        /**
-         * Check whether the looseness is set.
-         */
-        Q_INVOKABLE bool loosenessSet() const;
-
-    public Q_SLOTS:
-        /**
-         * Set the looseness for bending the edge to @p looseness.
-         * @note This value has an effect only if the edge type is set to
-         *       CurveMode::BendCurve or CurveMode::InOutCurve.
-         */
-        Q_INVOKABLE void setLooseness(qreal looseness);
-
-        /**
-         * Unset the looseness for bending the edge.
-         */
-        Q_INVOKABLE void unsetLooseness();
-
-    public:
-        /**
-         * Get the first/start control point.
-         * @note This returned point is only of meaning if the edge type is set
-         *       to CurveMode::BezierCurve.
-         */
-        QPointF startControlPoint() const;
-
-        /**
-         * Get the second/end control point.
-         * @note This returned point is only of meaning if the edge type is set
-         *       to CurveMode::BezierCurve.
-         */
-        QPointF endControlPoint() const;
-
-    public Q_SLOTS:
-        /**
-         * Set the first/start control point to @p cp1.
-         * @note This value has an effect only if the edge type is set to
-         *       CurveMode::BezierCurve.
-         */
-        void setStartControlPoint(const QPointF & cp1);
-
-        /**
-         * Set the second/end control point to @p cp2.
-         * @note This value has an effect only if the edge type is set to
-         *       CurveMode::BezierCurve.
-         */
-        void setEndControlPoint(const QPointF & cp2);
-
-    public:
-        /**
-         * Get the out angle for the start node.
-         * @note This value is only of meaning if the edge type is set to
-         *       CurveMode::InOutCurve.
-         */
-        Q_INVOKABLE qreal outAngle() const;
-
-        /**
-         * Check whether the out angle is set.
-         */
-        Q_INVOKABLE bool outAngleSet() const;
-
-        /**
-         * Get the in angle for the end node.
-         * @note This value is only of meaning if the edge type is set to
-         *       CurveMode::InOutCurve.
-         */
-        Q_INVOKABLE qreal inAngle() const;
-
-        /**
-         * Check whether the in angle is set.
-         */
-        Q_INVOKABLE bool inAngleSet() const;
-
-    public Q_SLOTS:
-        /**
-         * Set the out angle for the start node to @p angle.
-         * @note This value has an effect only if the edge type is set to
-         *       CurveMode::InOutCurve.
-         */
-        Q_INVOKABLE void setOutAngle(qreal angle);
-
-        /**
-         * Unset the out angle property.
-         */
-        Q_INVOKABLE void unsetOutAngle();
-
-        /**
-         * Set the in angle for the end node to @p angle.
-         * @note This value has an effect only if the edge type is set to
-         *       CurveMode::InOutCurve.
-         */
-        Q_INVOKABLE void setInAngle(qreal angle);
-
-        /**
-         * Unset the in angle property.
-         */
-        Q_INVOKABLE void unsetInAngle();
 
     //
     // Arrow attributes

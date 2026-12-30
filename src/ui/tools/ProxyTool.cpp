@@ -20,7 +20,6 @@
 #include "ProxyTool.h"
 #include "SelectTool.h"
 #include "NodeTool.h"
-#include "EllipseTool.h"
 #include "LineTool.h"
 #include "NodeItem.h"
 #include "PathItem.h"
@@ -102,9 +101,6 @@ void ProxyTool::updateTool()
                 case tikz::PathType::BendCurve: break;
                 case tikz::PathType::InOutCurve: break;
                 case tikz::PathType::BezierCurve: break;
-                case tikz::PathType::Ellipse: m_tool = new EllipseTool(path, scene()); break;
-                case tikz::PathType::Rectangle: break;
-                case tikz::PathType::Grid: break;
                 case tikz::PathType::Invalid: break;
                 default: Q_ASSERT(false);
             }

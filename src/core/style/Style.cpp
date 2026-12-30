@@ -43,10 +43,6 @@ static constexpr char s_rotation[] = "rotation";
 // Path properties
 static constexpr char s_radiusX[] = "radiusX";
 static constexpr char s_radiusY[] = "radiusY";
-static constexpr char s_bendAngle[] = "bendAngle";
-static constexpr char s_looseness[] = "looseness";
-static constexpr char s_outAngle[] = "outAngle";
-static constexpr char s_inAngle[] = "inAngle";
 static constexpr char s_arrowTail[] = "arrowTail";
 static constexpr char s_arrowHead[] = "arrowHead";
 static constexpr char s_shortenStart[] = "shortenStart";
@@ -107,10 +103,6 @@ public:
     tikz::Value radiusX = 0.0_cm;
     tikz::Value radiusY = 0.0_cm;
 
-    qreal bendAngle = 0.0; // in degree
-    qreal looseness = 1.0;
-    qreal outAngle = 45.0; // in degree
-    qreal inAngle = 135.0; // in degree
 
     Arrow arrowTail = tikz::Arrow::NoArrow;
     Arrow arrowHead = tikz::Arrow::NoArrow;
@@ -246,22 +238,6 @@ void Style::loadData(const QJsonObject & json)
         setRadiusY(tikz::Value::fromString(json["radiusY"].toString()));
     }
 
-    if (json.contains("bendAngle")) {
-        setBendAngle(json["bendAngle"].toDouble());
-    }
-
-    if (json.contains("looseness")) {
-        setLooseness(json["looseness"].toDouble());
-    }
-
-    if (json.contains("outAngle")) {
-        setOutAngle(json["outAngle"].toDouble());
-    }
-
-    if (json.contains("inAngle")) {
-        setInAngle(json["inAngle"].toDouble());
-    }
-
     if (json.contains("arrowTail")) {
         setArrowTail(toEnum<Arrow>(json["arrowTail"].toString()));
     }
@@ -361,22 +337,6 @@ QJsonObject Style::saveData() const
 
     if (radiusYSet()) {
         json["radiusY"] = radiusY().toString();
-    }
-
-    if (bendAngleSet()) {
-        json["bendAngle"] = bendAngle();
-    }
-
-    if (loosenessSet()) {
-        json["looseness"] = looseness();
-    }
-
-    if (outAngleSet()) {
-        json["outAngle"] = outAngle();
-    }
-
-    if (inAngleSet()) {
-        json["inAngle"] = inAngle();
     }
 
     if (arrowTailSet()) {
@@ -923,180 +883,6 @@ void Style::unsetRadiusY()
         ConfigTransaction transaction(this);
         removeProperty(s_radiusY);
         d->radiusY = 0.0_cm;
-    }
-}
-
-qreal Style::bendAngle() const
-{
-    if (propertySet(s_bendAngle)) {
-        return d->bendAngle;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->bendAngle();
-    }
-
-    return 0.0;
-}
-
-bool Style::bendAngleSet() const
-{
-    return propertySet(s_bendAngle);
-}
-
-void Style::setBendAngle(qreal angle)
-{
-    // normalize to [-180, 180]
-    while (angle > 180) angle -= 360.0;
-    while (angle < -180) angle += 360.0;
-
-    if (!propertySet(s_bendAngle) || d->bendAngle != angle) {
-        ConfigTransaction transaction(this);
-        addProperty(s_bendAngle);
-        d->bendAngle = angle;
-    }
-}
-
-void Style::unsetBendAngle()
-{
-    if (propertySet(s_bendAngle)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_bendAngle);
-        d->bendAngle = 0.0;
-    }
-}
-
-qreal Style::looseness() const
-{
-    if (propertySet(s_looseness)) {
-        return d->looseness;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->looseness();
-    }
-
-    return 1.0;
-}
-
-bool Style::loosenessSet() const
-{
-    return propertySet(s_looseness);
-}
-
-void Style::setLooseness(qreal looseness)
-{
-    if (!propertySet(s_looseness) || d->looseness != looseness) {
-        ConfigTransaction transaction(this);
-        addProperty(s_looseness);
-        d->looseness = looseness;
-    }
-}
-
-void Style::unsetLooseness()
-{
-    if (propertySet(s_looseness)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_looseness);
-        d->looseness = 1.0;
-    }
-}
-
-void Style::setStartControlPoint(const QPointF & cp1)
-{
-    Q_UNUSED(cp1)
-    // TODO
-}
-
-void Style::setEndControlPoint(const QPointF & cp2)
-{
-    Q_UNUSED(cp2)
-    // TODO
-}
-
-QPointF Style::startControlPoint() const
-{
-    return QPointF(); // TODO
-}
-
-QPointF Style::endControlPoint() const
-{
-    return QPointF(); // TODO
-}
-
-qreal Style::outAngle() const
-{
-    if (propertySet(s_outAngle)) {
-        return d->outAngle;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->outAngle();
-    }
-
-    return 45;
-}
-
-bool Style::outAngleSet() const
-{
-    return propertySet(s_outAngle);
-}
-
-void Style::setOutAngle(qreal angle)
-{
-    if (!propertySet(s_outAngle) || d->outAngle != angle) {
-        ConfigTransaction transaction(this);
-        addProperty(s_outAngle);
-        d->outAngle = angle;
-    }
-}
-
-void Style::unsetOutAngle()
-{
-    if (propertySet(s_outAngle)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_outAngle);
-        d->outAngle = 45;
-    }
-}
-
-qreal Style::inAngle() const
-{
-    if (propertySet(s_inAngle)) {
-        return d->inAngle;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->inAngle();
-    }
-
-    return 135;
-}
-
-bool Style::inAngleSet() const
-{
-    return propertySet(s_inAngle);
-}
-
-void Style::setInAngle(qreal angle)
-{
-    if (!propertySet(s_inAngle) || d->inAngle != angle) {
-        ConfigTransaction transaction(this);
-        addProperty(s_inAngle);
-        d->inAngle = angle;
-    }
-}
-
-void Style::unsetInAngle()
-{
-    if (propertySet(s_inAngle)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_inAngle);
-        d->inAngle = 135;
     }
 }
 

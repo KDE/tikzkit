@@ -20,7 +20,6 @@
 #include "Document.h"
 #include "Node.h"
 #include "EdgePath.h"
-#include "EllipsePath.h"
 #include "Style.h"
 
 #include "Transaction.h"

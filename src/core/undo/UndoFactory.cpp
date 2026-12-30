@@ -24,7 +24,6 @@
 #include "UndoDeleteEntity.h"
 #include "UndoSetNodePos.h"
 #include "UndoSetEdgePos.h"
-#include "UndoSetEllipsePos.h"
 
 namespace tikz {
 namespace core {
@@ -68,8 +67,6 @@ UndoItem * UndoFactory::createItem(const QString & type)
         return new UndoSetNodePos(document());
     } else if (type == "edge-set-pos") {
         return new UndoSetEdgePos(document());
-    } else if (type == "ellipse-set-pos") {
-        return new UndoSetEllipsePos(document());
     }
 
     Q_ASSERT(false);

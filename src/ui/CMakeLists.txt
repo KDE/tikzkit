@@ -17,12 +17,10 @@ set(tikzkitui_SOURCES
     tools/AbstractTool.cpp
     tools/ProxyTool.cpp
     tools/NodeTool.cpp
-    tools/EllipseTool.cpp
     tools/LineTool.cpp
     tools/SelectTool.cpp
 
     paths/PathItem.cpp
-    paths/EllipsePathItem.cpp
     paths/EdgePathItem.cpp
 
     handle/Handle.cpp
@@ -43,8 +41,6 @@ set(tikzkitui_SOURCES
 
     TikzScene.cpp
     Painter.cpp
-    CurveHandle.cpp
-    BezierCurve.cpp
     NodeText.cpp
     NodeText_p.cpp
     TikzToolBox.cpp

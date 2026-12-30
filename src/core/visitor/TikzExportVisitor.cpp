@@ -22,7 +22,6 @@
 #include "Document.h"
 #include "Node.h"
 #include "Path.h"
-#include "EllipsePath.h"
 #include "EdgePath.h"
 #include "MetaPos.h"
 #include "Style.h"
@@ -240,42 +239,6 @@ void TikzExportVisitor::visit(Path * path)
         case PathType::BezierCurve: {
             break;
         }
-        case PathType::Ellipse: {
-            auto ellipsePath = static_cast<tikz::core::EllipsePath*>(path);
-
-            //
-            // compute center
-            //
-            const QString center = coordinate(ellipsePath->metaPos());
-
-            //
-            // compute radius
-            //
-            QString radius;
-            if (ellipsePath->style()->radiusX() == ellipsePath->style()->radiusY()) {
-                radius = "radius=" + ellipsePath->style()->radiusX().toString();
-            } else {
-                radius = "x radius=" + ellipsePath->style()->radiusX().toString();
-                radius += ", y radius=" + ellipsePath->style()->radiusY().toString();
-            }
-
-            //
-            // export rotation
-            //
-            if (ellipsePath->style()->rotationSet()) {
-                radius += QString(", rotate=%1").arg(ellipsePath->style()->rotation());
-            }
-
-            // build path
-            cmd = "\\draw" + options + " " + center + " circle [" + radius + "];";
-            break;
-        }
-        case PathType::Rectangle: {
-            break;
-        }
-        case PathType::Grid: {
-            break;
-        }
         default: break;
     }
 
@@ -396,64 +359,6 @@ QStringList TikzExportVisitor::edgeOptions(Style * style)
     if (style->shortenEndSet()) {
         options << "shorten >=" + style->shortenEnd().toString();
     }
-
-// FIXME
-    if (style->bendAngleSet()) {
-        const qreal angle = style->bendAngle();
-        if (angle > 0) options << QString("bend left=%1").arg(angle);
-        if (angle < 0) options << QString("bend right=%1").arg(-angle);
-    }
-
-#if 0
-    //
-    // export curve mode
-    //
-    if (style->curveModeSet()) {
-        const CurveMode cm = style->curveMode();
-        switch (cm) {
-            case LineTo: break;
-            case HVLineTo: break;
-            case VHLineTo: break;
-            case BendCurve: {
-                if (style->bendAngleSet()) {
-                    const qreal angle = style->bendAngle();
-                    if (angle > 0) options << QString("bend left=%1").arg(angle);
-                    if (angle < 0) options << QString("bend right=%1").arg(-angle);
-                }
-                break;
-            }
-            case InOutCurve: {
-                if (style->outAngleSet()) {
-                    options << QString("out=%1").arg(style->outAngle());
-                }
-                if (style->inAngleSet()) {
-                    options << QString("in=%1").arg(style->inAngle());
-                }
-                break;
-            }
-            case BezierCurve: {
-                // TODO ?
-            }
-            default: Q_ASSERT(false); break;
-        }
-
-    }
-#endif
-    //
-    // export looseness
-    //
-    if (style->loosenessSet()) {
-//         Q_ASSERT(cm == CurveMode::BendCurve || cm == CurveMode::InOutCurve || cm == CurveMode::BezierCurve);
-        options << QString("looseness=%1").arg(style->looseness());
-    }
-
-#if 0
-        if (d->curveMode == BezierCurve) {
-            vm.insert("control point 1", startControlPoint()); // FIXME: use d->cp1 ?
-            vm.insert("control point 2", endControlPoint()); // FIXME: use d->cp2 ?
-        }
-    }
-#endif
 
     return options;
 }

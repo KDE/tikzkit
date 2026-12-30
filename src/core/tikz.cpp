@@ -290,9 +290,6 @@ QString toString(tikz::PathType type)
         case PathType::BendCurve: return "bend";
         case PathType::InOutCurve: return "in-out";
         case PathType::BezierCurve: return "bezier";
-        case PathType::Ellipse: return "ellipse";
-        case PathType::Rectangle: return "rectangle";
-        case PathType::Grid: return "grid";
     }
 
     Q_ASSERT(false);
@@ -310,9 +307,6 @@ PathType toEnum<PathType>(const QString & type)
         : (type == "bend") ? PathType::BendCurve
         : (type == "in-out") ? PathType::InOutCurve
         : (type == "bezier") ? PathType::BezierCurve
-        : (type == "ellipse") ? PathType::Ellipse
-        : (type == "rectangle") ? PathType::Rectangle
-        : (type == "grid") ? PathType::Grid
         : PathType::Invalid;
 
     Q_ASSERT(t != PathType::Invalid);

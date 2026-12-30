@@ -29,7 +29,6 @@
 //BEGIN DEBUG
 #include <tikz/core/Style.h>
 #include <tikz/core/EdgePath.h>
-#include <tikz/core/EllipsePath.h>
 //END DEBUG
 
 #include "EditorPrivate.h"
@@ -38,7 +37,6 @@
 
 #include "NodeItem.h"
 #include "PathItem.h"
-#include "EllipsePathItem.h"
 #include "EdgePathItem.h"
 #include "TikzScene.h"
 
@@ -147,16 +145,6 @@ View * DocumentPrivate::createView(QWidget * parent,
     finishTransaction();
 
     beginTransaction("Create Paths");
-
-    // an ellipse path
-//     tikz::ui::PathItem* path = createPathItem(tikz::PathType::Ellipse);
-//     auto ellipse = qobject_cast<tikz::core::EllipsePath*>(path->path());
-//     tikz::core::Style es;
-//     es.setStyle(ellipse->style());
-//     es.setRadiusX(2.0_cm);
-//     es.setRadiusY(1.0_cm);
-//     es.setLineWidth(tikz::Value::semiThick());
-//     ellipse->setStyle(es);
 
     // add a line path
     auto path = createPathItem(tikz::PathType::Line);

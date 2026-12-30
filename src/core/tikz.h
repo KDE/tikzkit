@@ -299,10 +299,7 @@ enum class PathType : int {
     VHLine, // (a) |- (b)
     BendCurve, // (a) to[bend left=20, looseness=1.2] (b)
     InOutCurve, // (a) to[in=20, out=30] (b)
-    BezierCurve, // (a) .. controls (b) and (c) .. (d)
-    Ellipse, // (a) ellipse[x radius=1cm, y radius=2cm]
-    Rectangle, // (a) rectangle (b)
-    Grid // (a) grid (b)
+    BezierCurve // (a) .. controls (b) and (c) .. (d)
 };
 Q_ENUM_NS(PathType)
 

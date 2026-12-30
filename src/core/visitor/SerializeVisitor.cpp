@@ -23,7 +23,6 @@
 #include "Node.h"
 #include "Path.h"
 #include "EdgePath.h"
-#include "EllipsePath.h"
 #include "Style.h"
 
 #include <QJsonDocument>

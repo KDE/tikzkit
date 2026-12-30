@@ -38,7 +38,6 @@
 #include <tikz/core/tikz.h>
 #include <tikz/core/Path.h>
 #include <tikz/core/EdgePath.h>
-#include <tikz/core/EllipsePath.h>
 
 #include <QApplication>
 #include <QComboBox>

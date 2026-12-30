@@ -30,9 +30,6 @@ add_library(tikzkitcore SHARED
     path/edge/EdgePath.cpp
     path/edge/UndoSetEdgePos.cpp
 
-    path/ellipse/EllipsePath.cpp
-    path/ellipse/UndoSetEllipsePos.cpp
-
     undo/UndoManager.cpp
     undo/UndoFactory.cpp
     undo/UndoGroup.cpp
@@ -71,7 +68,6 @@ target_include_directories(tikzkitcore
     node
     path
     path/edge
-    path/ellipse
 )
 
 # kate: indent-width 4; replace-tabs on;
