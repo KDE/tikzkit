@@ -63,6 +63,13 @@ void SelectTool::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
 
 void SelectTool::keyPressEvent(QKeyEvent * event)
 {
+    // all other keys are handled by the scene, e.g. to delete the selected items
+    static const QVector<int> keys = {Qt::Key_N, Qt::Key_M, Qt::Key_E, Qt::Key_C, Qt::Key_V};
+    if (! keys.contains(event->key())) {
+        event->ignore();
+        return;
+    }
+
     if (event->key() == Qt::Key_N) {
         tikz::core::Transaction transaction(document(), QStringLiteral("Create Node"));
         tikz::ui::NodeItem * node = document()->createNodeItem();

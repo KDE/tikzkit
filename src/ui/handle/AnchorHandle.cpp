@@ -111,7 +111,7 @@ void AnchorHandle::paint(QPainter *painter, const QStyleOptionGraphicsItem *opti
 QRectF AnchorHandle::boundingRect() const
 {
     if (anchor().isEmpty()) {
-        return m_node->boundingRect();
+        return m_node ? m_node->boundingRect() : QRectF();
     } else {
         return Handle::boundingRect();
     }
@@ -120,7 +120,7 @@ QRectF AnchorHandle::boundingRect() const
 bool AnchorHandle::contains(const QPointF &point) const
 {
     if (anchor().isEmpty()) {
-        return m_node->contains(point);
+        return m_node && m_node->contains(point);
     }
 
     return Handle::contains(point);

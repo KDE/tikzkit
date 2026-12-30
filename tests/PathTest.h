@@ -34,6 +34,7 @@ private Q_SLOTS:
     void testSegments();
     void testUndo();
     void testMerge();
+    void testChangedSignal();
     void testNodeChanges();
     void testDeleteNode();
     void testSaveAndLoad();

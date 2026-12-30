@@ -112,10 +112,15 @@ void AnchorManager::addNode(NodeItem * node)
     // register node
     m_nodes.append(node);
 
+    // e.g. undo may delete the node
+    connect(node, &QObject::destroyed, this, &AnchorManager::nodeDestroyed, Qt::UniqueConnection);
+
     // creade and add anchors to scene
+    // NOTE: nodes with tikz::Shape::NoShape have no anchors
+    auto & handles = m_handleMap[node];
     for (const QString & anchor : node->supportedAnchors()) {
         AnchorHandle * handle = new AnchorHandle(node, anchor);
-        m_handleMap[node].append(handle);
+        handles.append(handle);
         scene()->addItem(handle);
     }
 }
@@ -148,8 +153,7 @@ void AnchorManager::nodeDestroyed(QObject * obj)
         }
     }
 
-    // should never happen for now
-    Q_ASSERT(false);
+    // otherwise, the node was already removed by removeNode() or clear()
 }
 
 tikz::core::MetaPos AnchorManager::anchorAt(const QPointF & scenePos, QGraphicsView * view)

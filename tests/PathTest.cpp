@@ -174,6 +174,21 @@ void PathTest::testMerge()
     QCOMPARE(path->data().start, cm(&doc, 5, 0));
 }
 
+void PathTest::testChangedSignal()
+{
+    // views rely on this signal, also if entities are created and deleted
+    Document doc;
+    QSignalSpy spy(&doc, &ConfigObject::changed);
+    doc.createNode();
+    QCOMPARE(spy.count(), 1);
+    doc.undo();
+    QCOMPARE(spy.count(), 2);
+    doc.redo();
+    QCOMPARE(spy.count(), 3);
+    doc.deleteEntity(doc.nodes().first().entity());
+    QCOMPARE(spy.count(), 4);
+}
+
 void PathTest::testNodeChanges()
 {
     Document doc;

@@ -21,12 +21,13 @@
 #define TIKZ_UI_ANCHOR_HANDLE_H
 
 #include "Handle.h"
+#include "NodeItem.h"
 #include <tikz/core/MetaPos.h>
+
+#include <QPointer>
 
 namespace tikz {
 namespace ui {
-
-class NodeItem;
 
 class AnchorHandle : public Handle
 {
@@ -98,7 +99,7 @@ class AnchorHandle : public Handle
         /**
          * The associated NodeItem.
          */
-        NodeItem * m_node;
+        QPointer<NodeItem> m_node;
 };
 
 }

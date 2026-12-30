@@ -456,7 +456,11 @@ void Document::undo()
     const bool undoWasAvailable = undoAvailable();
     const bool redoWasAvailable = redoAvailable();
 
-    d->undoManager->undo();
+    {
+        // emit changed() once at the end, also if entities are created or deleted
+        ConfigTransaction transaction(this);
+        d->undoManager->undo();
+    }
 
     const bool undoNowAvailable = undoAvailable();
     const bool redoNowAvailable = redoAvailable();
@@ -475,7 +479,11 @@ void Document::redo()
     const bool undoWasAvailable = undoAvailable();
     const bool redoWasAvailable = redoAvailable();
 
-    d->undoManager->redo();
+    {
+        // emit changed() once at the end, also if entities are created or deleted
+        ConfigTransaction transaction(this);
+        d->undoManager->redo();
+    }
 
     const bool undoNowAvailable = undoAvailable();
     const bool redoNowAvailable = redoAvailable();
@@ -610,6 +618,9 @@ void Document::deleteEntity(Entity * e)
 
     // get id
     const Uid uid = e->uid();
+
+    // emit changed() once at the end
+    ConfigTransaction transaction(this);
 
     // start undo group
     d->undoManager->startTransaction("Remove entity");
