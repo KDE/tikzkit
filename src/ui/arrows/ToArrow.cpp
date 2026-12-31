@@ -63,20 +63,17 @@ qreal ToArrow::rightExtend() const
     return 0.21 + 0.625 * style()->penWidth().toPoint();
 }
 
-void ToArrow::draw(QPainter* painter) const
+tikz::ui::DrawShapes ToArrow::shapes() const
 {
     // see: pgfcorearrows.code.tex
-    QPainterPath p = path();
-    painter->save();
-    QPen pen = painter->pen();
-    pen.setWidthF(0.8 * style()->penWidth().toPoint());
-    pen.setColor(style()->penColor());
-    pen.setCapStyle(Qt::RoundCap);
-    pen.setJoinStyle(Qt::RoundJoin);
-    painter->setPen(pen);
-    painter->setBrush(Qt::NoBrush);
-    painter->drawPath(p);
-    painter->restore();
+    tikz::ui::DrawShape shape;
+    shape.path = path();
+    shape.strokeColor = style()->penColor();
+    shape.strokeWidth = 0.8 * style()->penWidth().toPoint();
+    shape.capStyle = Qt::RoundCap;
+    shape.joinStyle = Qt::RoundJoin;
+    shape.opacity = style()->penOpacity();
+    return {shape};
 }
 
 QPainterPath ToArrow::path() const
@@ -146,20 +143,17 @@ qreal ReversedToArrow::rightExtend() const
     return 0.98 + 1.45 * style()->penWidth().toPoint();
 }
 
-void ReversedToArrow::draw(QPainter* painter) const
+tikz::ui::DrawShapes ReversedToArrow::shapes() const
 {
     // see: pgfcorearrows.code.tex
-    QPainterPath p = path();
-    painter->save();
-    QPen pen = painter->pen();
-    pen.setWidthF(0.8 * style()->penWidth().toPoint());
-    pen.setColor(style()->penColor());
-    pen.setCapStyle(Qt::RoundCap);
-    pen.setJoinStyle(Qt::RoundJoin);
-    painter->setPen(pen);
-    painter->setBrush(Qt::NoBrush);
-    painter->drawPath(p);
-    painter->restore();
+    tikz::ui::DrawShape shape;
+    shape.path = path();
+    shape.strokeColor = style()->penColor();
+    shape.strokeWidth = 0.8 * style()->penWidth().toPoint();
+    shape.capStyle = Qt::RoundCap;
+    shape.joinStyle = Qt::RoundJoin;
+    shape.opacity = style()->penOpacity();
+    return {shape};
 }
 
 QPainterPath ReversedToArrow::path() const

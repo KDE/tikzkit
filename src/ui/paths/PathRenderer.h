@@ -20,12 +20,12 @@
 #ifndef TIKZ_UI_PATH_RENDERER_H
 #define TIKZ_UI_PATH_RENDERER_H
 
+#include "DrawShape.h"
 #include "PathGeometry.h"
 
 #include <memory>
 
 class AbstractArrow;
-class QPainter;
 
 namespace tikz {
 namespace core {
@@ -35,10 +35,9 @@ class Style;
 namespace ui {
 
 /**
- * Draws a path with its style: filled area, line and arrow tips.
+ * Returns how to draw a path with its style: filled area, line and arrow tips.
  *
- * Similar to PathGeometry, this class does not know the graphics scene. It only
- * needs a QPainter in scene coordinates.
+ * Similar to PathGeometry, this class does not know the graphics scene.
  */
 class PathRenderer
 {
@@ -77,9 +76,9 @@ public:
     bool isFilled() const;
 
     /**
-     * Draw the path with @p painter.
+     * Returns the shapes to draw: filled area, line and arrow tips.
      */
-    void paint(QPainter * painter) const;
+    DrawShapes shapes() const;
 
 private:
     tikz::core::Style * m_style = nullptr;

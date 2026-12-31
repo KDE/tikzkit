@@ -63,15 +63,14 @@ qreal LatexArrow::rightExtend() const
     return 9 * tipUnit();
 }
 
-void LatexArrow::draw(QPainter* painter) const
+tikz::ui::DrawShapes LatexArrow::shapes() const
 {
     // see: pgfcorearrows.code.tex
-    QPainterPath p = path();
-    painter->save();
-
-    painter->setOpacity(style()->fillOpacity()); // as in TikZ
-    painter->fillPath(p, style()->penColor());
-    painter->restore();
+    tikz::ui::DrawShape shape;
+    shape.path = path();
+    shape.fillColor = style()->penColor();
+    shape.opacity = style()->fillOpacity(); // as in TikZ
+    return {shape};
 }
 
 QPainterPath LatexArrow::path() const

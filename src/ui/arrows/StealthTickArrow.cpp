@@ -69,22 +69,22 @@ qreal StealthTickArrow::rightExtend() const
     return dimb;
 }
 
-void StealthTickArrow::draw(QPainter* painter) const
+tikz::ui::DrawShapes StealthTickArrow::shapes() const
 {
     // see: pgfcorearrows.code.tex
-    QPainterPath p = path();
-    painter->save();
-    QPen pen = painter->pen();
-    pen.setWidthF(style()->penWidth().toPoint());
-    pen.setColor(style()->penColor());
-    pen.setJoinStyle(Qt::RoundJoin);
-
     // as in TikZ, the filled area uses the fill opacity, and the line the pen opacity
-    painter->setOpacity(style()->fillOpacity());
-    painter->fillPath(p, style()->penColor());
-    painter->setOpacity(style()->penOpacity());
-    painter->strokePath(p, pen);
-    painter->restore();
+    tikz::ui::DrawShape area;
+    area.path = path();
+    area.fillColor = style()->penColor();
+    area.opacity = style()->fillOpacity();
+
+    tikz::ui::DrawShape line;
+    line.path = area.path;
+    line.strokeColor = style()->penColor();
+    line.strokeWidth = style()->penWidth().toPoint();
+    line.joinStyle = Qt::RoundJoin;
+    line.opacity = style()->penOpacity();
+    return {area, line};
 }
 
 QPainterPath StealthTickArrow::path() const

@@ -66,9 +66,9 @@ qreal AbstractArrow::rightExtend() const
     return 0.0;
 }
 
-void AbstractArrow::draw(QPainter* painter) const
+tikz::ui::DrawShapes AbstractArrow::shapes() const
 {
-    Q_UNUSED(painter);
+    return {};
 }
 
 QPainterPath AbstractArrow::path() const

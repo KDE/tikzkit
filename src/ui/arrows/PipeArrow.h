@@ -59,9 +59,9 @@ class PipeArrow : public AbstractArrow
         qreal rightExtend() const override;
 
         /**
-         * Draw the arrow.
+         * Returns the shapes to draw the arrow.
          */
-        void draw(QPainter* painter) const override;
+        tikz::ui::DrawShapes shapes() const override;
 
         /**
          * Returns the painter path of this arrow.

@@ -1,6 +1,6 @@
 /* This file is part of the TikZKit project.
  *
- * Copyright (C) 2013 Dominik Haumann <dhaumann@kde.org>
+ * Copyright (C) 2026 Dominik Haumann <dhaumann@kde.org>
  *
  * This library is free software; you can redistribute it and/or modify
  * it under the terms of the GNU Library General Public License as published
@@ -17,35 +17,27 @@
  * <http://www.gnu.org/licenses/>.
  */
 
-#include "Painter.h"
+#include "DrawShape.h"
 
 #include <tikz/core/Style.h>
 #include <tikz/core/tikz.h>
 
 #include <QPainter>
-#include <QPainterPath>
-#include <QDebug>
 
 namespace tikz {
 namespace ui {
 
-class PainterPrivate
+bool DrawShape::operator==(const DrawShape & other) const
 {
-    public:
-        QPainter* painter;
-        tikz::core::Style* style;
-};
-
-Painter::Painter(QPainter * painter, tikz::core::Style * style)
-    : d(new PainterPrivate())
-{
-    d->painter = painter;
-    d->style = style;
-}
-
-Painter::~Painter()
-{
-    delete d;
+    return path == other.path
+        && fillColor == other.fillColor
+        && strokeColor == other.strokeColor
+        && strokeWidth == other.strokeWidth
+        && cosmetic == other.cosmetic
+        && capStyle == other.capStyle
+        && joinStyle == other.joinStyle
+        && dashPattern == other.dashPattern
+        && opacity == other.opacity;
 }
 
 /**
@@ -58,7 +50,7 @@ Painter::~Painter()
  *
  * If @p style has a tikz::PenStyle::SolidLine as pen style, an empty vector is returned.
  */
-static QVector<qreal> penStyle(qreal lineWidth, qreal penWidth, tikz::PenStyle style)
+static QVector<qreal> dashPattern(qreal lineWidth, qreal penWidth, tikz::PenStyle style)
 {
     //
     // NOTE: all calculations have the unit 'pt'
@@ -88,76 +80,70 @@ static QVector<qreal> penStyle(qreal lineWidth, qreal penWidth, tikz::PenStyle s
     return pattern;
 }
 
-QPen Painter::pen() const
+DrawShapes filledPath(const QPainterPath & path, const tikz::core::Style * style)
 {
-    // invalid color -> NoPen
-    QColor c = d->style->penColor();
-    if (!c.isValid()) {
-        return Qt::NoPen;
+    if (style->fillColor().alpha() == 0 || style->fillOpacity() == 0.0) {
+        return {};
     }
 
-    // construct valid pen
-    QPen pen(c);
-    pen.setWidthF(d->style->penWidth().toPoint());
-    pen.setCapStyle(Qt::FlatCap);
-    // same as in PDF: corners with a miter longer than 10 line widths are beveled
-    pen.setJoinStyle(Qt::SvgMiterJoin);
-    pen.setMiterLimit(10);
-    return pen;
+    DrawShape shape;
+    shape.path = path;
+    shape.fillColor = style->fillColor();
+    shape.opacity = style->fillOpacity();
+    return {shape};
 }
 
-void Painter::drawPath(const QPainterPath & path)
+DrawShapes strokedPath(const QPainterPath & path, const tikz::core::Style * style)
 {
-    QPen p = pen();
-
-    p.setWidthF(d->style->penWidth().toPoint());
-    QVector<qreal> pattern = tikz::ui::penStyle(d->style->lineWidth().toPoint(),
-                                                d->style->penWidth().toPoint(),
-                                                d->style->penStyle());
-    if (d->style->penStyle() != tikz::PenStyle::SolidLine) {
-        p.setDashPattern(pattern);
+    if (!style->penColor().isValid()) {
+        return {};
     }
 
-    // first pass: draw line
-    d->painter->setPen(p);
-    d->painter->setBrush(Qt::NoBrush);
-    d->painter->setOpacity(d->style->penOpacity());
-    d->painter->drawPath(path);
+    const qreal penWidth = style->penWidth().toPoint();
+    const auto pattern = dashPattern(style->lineWidth().toPoint(), penWidth, style->penStyle());
 
-    // second pass: draw inner line
-    if (d->style->doubleLine() && d->style->innerLineWidth().toPoint() > 0) {
-        if (d->style->penStyle() != tikz::PenStyle::SolidLine) {
-            // scale by different line widths to match distances
-            for (int i = 0; i < pattern.size(); ++i) {
-                pattern[i] *= d->style->penWidth().toPoint() / d->style->innerLineWidth().toPoint();
+    DrawShape line;
+    line.path = path;
+    line.strokeColor = style->penColor();
+    line.strokeWidth = penWidth;
+    line.dashPattern = pattern;
+    line.opacity = style->penOpacity();
+
+    const qreal innerWidth = style->innerLineWidth().toPoint();
+    if (!style->doubleLine() || innerWidth <= 0) {
+        return {line};
+    }
+
+    // draw the inner line on top, with dashes of the same length
+    DrawShape innerLine = line;
+    innerLine.strokeColor = style->innerLineColor();
+    innerLine.strokeWidth = innerWidth;
+    for (qreal & length : innerLine.dashPattern) {
+        length *= penWidth / innerWidth;
+    }
+    return {line, innerLine};
+}
+
+void paintShapes(QPainter * painter, const DrawShapes & shapes)
+{
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    for (const DrawShape & shape : shapes) {
+        QPen pen(Qt::NoPen);
+        if (shape.strokeColor.alpha() > 0) {
+            pen = QPen(shape.strokeColor, shape.strokeWidth, Qt::SolidLine, shape.capStyle, shape.joinStyle);
+            pen.setMiterLimit(10);
+            pen.setCosmetic(shape.cosmetic);
+            if (!shape.dashPattern.isEmpty()) {
+                pen.setDashPattern(shape.dashPattern);
             }
-            p.setDashPattern(pattern);
         }
-
-        p.setWidthF(d->style->innerLineWidth().toPoint());
-        p.setColor(d->style->innerLineColor());
-        d->painter->setPen(p);
-        d->painter->drawPath(path);
+        painter->setPen(pen);
+        painter->setBrush(shape.fillColor.alpha() > 0 ? QBrush(shape.fillColor) : QBrush(Qt::NoBrush));
+        painter->setOpacity(shape.opacity);
+        painter->drawPath(shape.path);
     }
-}
-
-void Painter::fillPath(const QPainterPath & path)
-{
-    // shortcut: only paint if required
-    if (d->style->fillColor().alpha() == 0 || d->style->fillOpacity() == 0.0) {
-        return;
-    }
-
-    QPen p = pen();
-    p.setColor(Qt::transparent);
-    p.setWidthF(d->style->penWidth().toPoint());
-
-    const QBrush brush(d->style->fillColor());
-
-    d->painter->setPen(p);
-    d->painter->setBrush(brush);
-    d->painter->setOpacity(d->style->fillOpacity());
-    d->painter->fillPath(path, brush);
+    painter->restore();
 }
 
 }

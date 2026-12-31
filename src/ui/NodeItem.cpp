@@ -20,7 +20,7 @@
 #include "NodeItem.h"
 #include <tikz/core/Style.h>
 #include "NodeText.h"
-#include "Painter.h"
+#include "DrawShape.h"
 #include "AbstractShape.h"
 #include "DocumentPrivate.h"
 
@@ -196,20 +196,8 @@ void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, 
     // debugging: bounding rect
 //     painter->drawRect(boundingRect());
 
-    painter->save();
-    painter->setRenderHints(QPainter::Antialiasing);
-
     d->updateCache();
-
-    Painter p(painter, style());
-
-    // fill shape
-    p.fillPath(d->shapePath);
-
-    // draw shape
-    p.drawPath(d->shapePath);
-
-    painter->restore();
+    paintShapes(painter, filledPath(d->shapePath, style()) + strokedPath(d->shapePath, style()));
 }
 
 QRectF NodeItem::boundingRect() const

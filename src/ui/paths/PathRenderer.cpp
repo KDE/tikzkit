@@ -19,11 +19,9 @@
 
 #include "PathRenderer.h"
 #include "AbstractArrow.h"
-#include "Painter.h"
 
 #include <tikz/core/Style.h>
 
-#include <QPainter>
 #include <QPainterPathStroker>
 
 namespace tikz {
@@ -88,35 +86,27 @@ bool PathRenderer::isFilled() const
     return m_style && m_style->fillColor().alpha() != 0;
 }
 
-void PathRenderer::paint(QPainter * painter) const
+DrawShapes PathRenderer::shapes() const
 {
     if (!m_style) {
-        return;
+        return {};
     }
 
-    painter->save();
-    painter->setRenderHints(QPainter::Antialiasing);
-
-    // draw area and line
-    Painter p(painter, m_style);
     const QPainterPath path = m_geometry.path();
-    p.fillPath(path);
-    p.drawPath(path);
+    DrawShapes shapes = filledPath(path, m_style) + strokedPath(path, m_style);
 
-    // draw arrows
     if (m_geometry.hasArrowTips()) {
-        painter->setPen(p.pen());
-        painter->save();
-            painter->setTransform(tipTransform(m_geometry.arrowTail()), true);
-            m_arrowTail->draw(painter);
-        painter->restore();
-        painter->save();
-            painter->setTransform(tipTransform(m_geometry.arrowHead()), true);
-            m_arrowHead->draw(painter);
-        painter->restore();
+        const auto addTip = [&shapes](const AbstractArrow & arrow, const PathGeometry::ArrowTip & tip) {
+            const QTransform transform = tipTransform(tip);
+            for (DrawShape shape : arrow.shapes()) {
+                shape.path = transform.map(shape.path);
+                shapes.append(shape);
+            }
+        };
+        addTip(*m_arrowTail, m_geometry.arrowTail());
+        addTip(*m_arrowHead, m_geometry.arrowHead());
     }
-
-    painter->restore();
+    return shapes;
 }
 
 }

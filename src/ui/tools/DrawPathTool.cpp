@@ -79,7 +79,11 @@ public:
 
     void paint(QPainter * painter, const QStyleOptionGraphicsItem *, QWidget *) override
     {
-        m_renderer.paint(painter);
+        DrawShapes shapes = m_renderer.shapes();
+        for (DrawShape & shape : shapes) {
+            shape.opacity *= 0.6;
+        }
+        paintShapes(painter, shapes);
 
         const qreal scale = painter->worldTransform().m11();
         const qreal radius = qMin(9.0, (m_willClose ? 6.0 : 3.0) / qMax(0.01, qAbs(scale)));

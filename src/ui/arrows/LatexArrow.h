@@ -59,9 +59,9 @@ class LatexArrow : public AbstractArrow
         qreal rightExtend() const override;
 
         /**
-         * Draw the arrow.
+         * Returns the shapes to draw the arrow.
          */
-        void draw(QPainter* painter) const override;
+        tikz::ui::DrawShapes shapes() const override;
 
         /**
          * Returns the painter path of this arrow.
@@ -91,8 +91,6 @@ class ReversedLatexArrow : public LatexArrow
         qreal leftExtend() const override;
         qreal rightExtend() const override;
 
-        // not needed to reimplement draw()
-        //virtual void draw(QPainter* painter) const;
         QPainterPath path() const override;
 };
 

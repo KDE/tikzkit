@@ -63,19 +63,16 @@ qreal PipeArrow::rightExtend() const
     return 0.75 * style()->penWidth().toPoint();
 }
 
-void PipeArrow::draw(QPainter* painter) const
+tikz::ui::DrawShapes PipeArrow::shapes() const
 {
     // see: pgfcorearrows.code.tex
-    QPainterPath p = path();
-    painter->save();
-    QPen pen = painter->pen();
-    pen.setWidthF(style()->penWidth().toPoint());
-    pen.setColor(style()->penColor());
-    pen.setCapStyle(Qt::SquareCap);
-    painter->setPen(pen);
-    painter->setBrush(Qt::NoBrush);
-    painter->drawPath(p);
-    painter->restore();
+    tikz::ui::DrawShape shape;
+    shape.path = path();
+    shape.strokeColor = style()->penColor();
+    shape.strokeWidth = style()->penWidth().toPoint();
+    shape.capStyle = Qt::SquareCap;
+    shape.opacity = style()->penOpacity();
+    return {shape};
 }
 
 QPainterPath PipeArrow::path() const

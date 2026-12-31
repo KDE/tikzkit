@@ -63,14 +63,14 @@ qreal StealthArrow::rightExtend() const
     return 5 * tipUnit();
 }
 
-void StealthArrow::draw(QPainter* painter) const
+tikz::ui::DrawShapes StealthArrow::shapes() const
 {
     // see: pgfcorearrows.code.tex
-    QPainterPath p = path();
-    painter->save();
-    painter->setOpacity(style()->fillOpacity()); // as in TikZ
-    painter->fillPath(p, style()->penColor());
-    painter->restore();
+    tikz::ui::DrawShape shape;
+    shape.path = path();
+    shape.fillColor = style()->penColor();
+    shape.opacity = style()->fillOpacity(); // as in TikZ
+    return {shape};
 }
 
 QPainterPath StealthArrow::path() const

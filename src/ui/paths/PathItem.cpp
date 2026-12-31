@@ -149,7 +149,7 @@ void PathItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option
         painter->restore();
     }
 
-    d->renderer.paint(painter);
+    paintShapes(painter, d->renderer.shapes());
 }
 
 void PathItem::mousePressEvent(QGraphicsSceneMouseEvent * event)

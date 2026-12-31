@@ -63,13 +63,6 @@ void ArrowComboBoxPrivate::fillComboBox()
     tikz::core::Style style;
     style.setLineWidth(tikz::Value::veryThick());
 
-    // prepare painter pen
-    QPen pen(Qt::black);
-    pen.setWidthF(style.penWidth().toPoint());
-
-    QPen innerPen(Qt::white);
-    innerPen.setWidthF(style.innerLineWidth().toPoint());
-
     for (int i = 0; i < static_cast<int>(tikz::Arrow::ArrowCount); ++i) {
         if (arrowHead) {
             style.setArrowHead(static_cast<tikz::Arrow>(i));
@@ -92,21 +85,22 @@ void ArrowComboBoxPrivate::fillComboBox()
         p.translate(0.0, -tikz::mm2pt(1) * iconHeight / h / 2.0);
 
         // draw line
-        p.setPen(pen);
-        if (arrowHead) {
-            p.drawLine(QPointF(0.0, 0.0), QPointF(tikz::cm2pt(0.5) - arrow->rightExtend(), 0.0));
-        } else {
-            p.drawLine(QPointF(tikz::cm2pt(0.5), 0.0), QPointF(tikz::cm2pt(0.0) + arrow->rightExtend(), 0.0));
-        }
+        const qreal lineLength = tikz::cm2pt(0.5) - arrow->rightExtend();
+        tikz::ui::DrawShape line;
+        line.path.moveTo(arrowHead ? 0.0 : tikz::cm2pt(0.5), 0.0);
+        line.path.lineTo(arrowHead ? lineLength : arrow->rightExtend(), 0.0);
+        line.strokeColor = Qt::black;
+        line.strokeWidth = style.penWidth().toPoint();
+        tikz::ui::paintShapes(&p, {line});
 
         // draw arrow
         if (!arrowHead) {
             p.translate(0.0 + arrow->rightExtend(), 0);
             p.rotate(180);
         } else {
-            p.translate(tikz::cm2pt(0.5) - arrow->rightExtend(), 0);
+            p.translate(lineLength, 0);
         }
-        arrow->draw(&p);
+        tikz::ui::paintShapes(&p, arrow->shapes());
         p.end();
 
         // add arrow to combo box

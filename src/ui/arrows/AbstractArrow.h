@@ -24,8 +24,7 @@
 #include <QPainterPath>
 
 #include <tikz/core/tikz.h>
-
-class QPainter;
+#include "DrawShape.h"
 
 namespace tikz {
 namespace core {
@@ -83,9 +82,10 @@ class AbstractArrow
         virtual qreal rightExtend() const;
 
         /**
-         * Draw the arrow.
+         * Returns the shapes to draw the arrow. The tip is at (0, 0) and points to
+         * the right.
          */
-        virtual void draw(QPainter* painter) const;
+        virtual tikz::ui::DrawShapes shapes() const;
 
         /**
          * Returns the painter path of this arrow.

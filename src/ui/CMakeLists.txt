@@ -46,7 +46,7 @@ set(tikzkitui_SOURCES
     colors/ColorWidget.cpp
 
     TikzScene.cpp
-    Painter.cpp
+    DrawShape.cpp
     NodeText.cpp
     NodeText_p.cpp
     TikzToolBox.cpp
