@@ -37,6 +37,8 @@ private Q_SLOTS:
 
     void testMovePoint();
     void testMovePointToAnchor();
+    void testCancelMovePoint();
+    void testCancelCurve();
     void testInsertAndDeletePoint();
     void testDeletePath();
     void testDeleteSeveralItems();

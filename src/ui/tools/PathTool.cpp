@@ -96,7 +96,15 @@ void PathTool::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
 
 void PathTool::keyPressEvent(QKeyEvent * event)
 {
-    if (event->key() == Qt::Key_Delete && m_selection->canRemovePoint() && !m_transaction) {
+    if (event->key() == Qt::Key_Escape && m_mousePressed) {
+        // restore the path, and ignore the mouse until the button is released
+        if (m_transaction) {
+            m_anchorManager->clear();
+            m_transaction->cancel();
+            m_transaction.reset();
+        }
+        event->accept();
+    } else if (event->key() == Qt::Key_Delete && m_selection->canRemovePoint() && !m_transaction) {
         m_selection->removePoint();
         event->accept();
     } else if (event->key() == Qt::Key_Escape && m_selection->activePoint() >= 0) {

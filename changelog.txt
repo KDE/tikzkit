@@ -47,6 +47,7 @@ Edit a path: click on it. The clicked segment is the active one (light blue).
   Double click            insert a point
   Delete                  delete the active point (orange). If no point is active,
                           delete the path. Escape deactivates the point.
+  Escape while dragging   cancel, i.e. restore the path as it was before
   Right click             change the type of the segment, insert or delete a point,
                           close or open the path
   Property browser        "Closed Path", "Segment Type", "Bend Angle", "Out Angle",

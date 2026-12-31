@@ -94,20 +94,34 @@ static void doubleClick(const QPointF & scenePos)
     QTest::mouseRelease(s_renderer->viewport(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
 }
 
+static void press(const QPointF & scenePos)
+{
+    move(scenePos);
+    QTest::mousePress(s_renderer->viewport(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
+}
+
+static void movePressed(const QPointF & scenePos)
+{
+    // mouseMove() does not know about pressed buttons
+    auto viewport = s_renderer->viewport();
+    const QPoint viewPos = toView(scenePos);
+    QMouseEvent event(QEvent::MouseMove, viewPos, viewport->mapToGlobal(viewPos),
+                      Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(viewport, &event);
+}
+
+static void release(const QPointF & scenePos)
+{
+    QTest::mouseRelease(s_renderer->viewport(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
+    QCoreApplication::processEvents();
+}
+
 static void drag(const QPointF & from, const QPointF & to)
 {
-    auto viewport = s_renderer->viewport();
-    move(from);
-    QTest::mousePress(viewport, Qt::LeftButton, Qt::NoModifier, toView(from));
-    // mouseMove() does not know about pressed buttons
-    for (const QPointF & pos : {(from + to) / 2.0, to}) {
-        const QPoint viewPos = toView(pos);
-        QMouseEvent event(QEvent::MouseMove, viewPos, viewport->mapToGlobal(viewPos),
-                          Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
-        QApplication::sendEvent(viewport, &event);
-    }
-    QTest::mouseRelease(viewport, Qt::LeftButton, Qt::NoModifier, toView(to));
-    QCoreApplication::processEvents();
+    press(from);
+    movePressed((from + to) / 2.0);
+    movePressed(to);
+    release(to);
 }
 
 static void key(Qt::Key key)
@@ -250,6 +264,69 @@ void PathEditTest::testMovePointToAnchor()
     s_doc->undo();
     drag(pt(2, 0), nodeItem->anchor("east"));
     VERIFY_UNDO_REDO(steps, "(0cm, 0cm) -- (2cm, 0cm)", "(0cm, 0cm) -- (n1.east)");
+}
+
+void PathEditTest::testCancelMovePoint()
+{
+    const QString before = "(0cm, 0cm) -- (2cm, 0cm) -- (2cm, -2cm)";
+    createPath({{0, 0}, {2, 0}, {2, -2}});
+    const int steps = undoSteps();
+    click(pt(1, 0));
+
+    press(pt(2, 0));
+    movePressed(pt(3, 1));
+    QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (3cm, 1cm) -- (2cm, -2cm)"));
+    key(Qt::Key_Escape);
+    QCOMPARE(lastPath(), before);
+
+    // nothing happens until the mouse button is released, the point stays active
+    movePressed(pt(4, 1));
+    key(Qt::Key_Escape);
+    QCOMPARE(lastPath(), before);
+    release(pt(4, 1));
+    QCOMPARE(lastPath(), before);
+    QCOMPARE(undoSteps(), steps);
+    QVERIFY(!s_doc->transactionRunning());
+    QCOMPARE(s_doc->pathSelection()->activePoint(), 1);
+
+    // the handle is back at its old position and still works
+    drag(pt(2, 0), pt(3, 1));
+    VERIFY_UNDO_REDO(steps, before, "(0cm, 0cm) -- (3cm, 1cm) -- (2cm, -2cm)");
+
+    // without a pressed mouse button, Escape deactivates the point
+    key(Qt::Key_Escape);
+    QCOMPARE(s_doc->pathSelection()->activePoint(), -1);
+}
+
+void PathEditTest::testCancelCurve()
+{
+    const QString before = "(0cm, 0cm) -- (4cm, 0cm)";
+    createPath({{0, 0}, {4, 0}});
+    const int steps = undoSteps();
+    click(pt(1, 0));
+
+    // the line turns into a curve, and back
+    press(pt(2, 0));
+    movePressed(pt(2, 1));
+    QVERIFY(lastPath().contains("bend left"));
+    key(Qt::Key_Escape);
+    QCOMPARE(lastPath(), before);
+    movePressed(pt(2, 2));
+    release(pt(2, 2));
+    QCOMPARE(lastPath(), before);
+    QCOMPARE(undoSteps(), steps);
+
+    // control points
+    QVERIFY(triggerMenu(pt(1, 0), "bezier"));
+    const QString curve = lastPath();
+    const auto control = s_doc->pathItems().last()->geometry().segments()[0].control1;
+    press(control);
+    movePressed(pt(1, 2));
+    QVERIFY(lastPath() != curve);
+    key(Qt::Key_Escape);
+    release(pt(1, 2));
+    QCOMPARE(lastPath(), curve);
+    QCOMPARE(undoSteps(), steps + 1);
 }
 
 void PathEditTest::testInsertAndDeletePoint()
