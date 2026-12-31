@@ -108,7 +108,6 @@ MainWindow::MainWindow()
     // ViewManager to this MainWindow)
     //
     connect(this, SIGNAL(viewCreated(tikz::ui::View *)), m_wrapper, SIGNAL(viewCreated(tikz::ui::View *)));
-    connect(this, SIGNAL(viewCreated(tikz::ui::View *)), this, SLOT(mergeView(tikz::ui::View *)));
     connect(this, SIGNAL(viewChanged(tikz::ui::View *)), m_wrapper, SIGNAL(viewChanged(tikz::ui::View *)));
     connect(m_viewManager, SIGNAL(viewCreated(tikz::ui::View *)), this, SIGNAL(viewCreated(tikz::ui::View *)));
     connect(m_viewManager, SIGNAL(viewChanged(tikz::ui::View *)), this, SLOT(slotViewChanged(tikz::ui::View *)));
@@ -352,7 +351,7 @@ void MainWindow::mergeView(tikz::ui::View * view)
     view->zoomController()->attachToComboBox(m_zoomComboBox);
 
     // track preferred unit
-    const auto unit = activeView()->document()->preferredUnit();
+    const auto unit = view->document()->preferredUnit();
     const auto unitString = tikz::toString(unit);
     const auto unitIndex = m_unitComboBox->findData(unitString);
     m_unitComboBox->setCurrentIndex(unitIndex);
