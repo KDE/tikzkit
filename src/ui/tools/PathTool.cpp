@@ -278,7 +278,7 @@ void PathTool::showContextMenu(MouseEvent * event)
         }
     }
 
-    auto menu = new QMenu(event->view);
+    auto menu = new QMenu(event->view->window());
     menu->setObjectName("pathMenu");
     menu->setAttribute(Qt::WA_DeleteOnClose);
 

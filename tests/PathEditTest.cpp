@@ -32,6 +32,7 @@
 #include <tikz/ui/PropertyBrowser.h>
 #include <tikz/ui/Renderer.h>
 #include <tikz/ui/View.h>
+#include <tikz/ui/ZoomController.h>
 
 #include <QtTest/QTest>
 #include <QtBoolPropertyManager>
@@ -125,7 +126,7 @@ static bool triggerMenu(const QPointF & scenePos, const QString & name)
 {
     QTest::mouseClick(s_renderer->quickView(), Qt::RightButton, Qt::NoModifier, toView(scenePos));
 
-    QPointer<QMenu> menu = s_renderer->findChild<QMenu *>("pathMenu");
+    QPointer<QMenu> menu = s_view->findChild<QMenu *>("pathMenu");
     auto action = menu ? menu->findChild<QAction *>(name) : nullptr;
     const bool isEnabled = action && action->isEnabled();
     if (isEnabled) {
@@ -243,6 +244,9 @@ void PathEditTest::testMovePoint()
 
 void PathEditTest::testMovePointToAnchor()
 {
+    // the anchors have a fixed size on the screen, and must not overlap
+    s_view->zoomController()->setZoom(2.0);
+
     createPath({{0, 0}, {2, 0}});
     const auto nodeItem = s_doc->nodeItems().first();
     const int steps = undoSteps();
