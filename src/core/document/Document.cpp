@@ -388,6 +388,9 @@ QString Document::tikzCode()
 
 void Document::addUndoItem(tikz::core::UndoItem * undoItem)
 {
+    // Without a running transaction, the item is an undo step on its own with the
+    // name of the item. Further, changed() is emitted after the item was added.
+    Transaction transaction(this, undoItem->text());
     d->undoManager->addUndoItem(undoItem);
 }
 
@@ -453,6 +456,11 @@ QAbstractItemModel * Document::historyModel() const
 
 void Document::undo()
 {
+    // the running transaction is not part of the history yet
+    if (transactionRunning()) {
+        return;
+    }
+
     const bool undoWasAvailable = undoAvailable();
     const bool redoWasAvailable = redoAvailable();
 
@@ -476,6 +484,11 @@ void Document::undo()
 
 void Document::redo()
 {
+    // the running transaction is not part of the history yet
+    if (transactionRunning()) {
+        return;
+    }
+
     const bool undoWasAvailable = undoAvailable();
     const bool redoWasAvailable = redoAvailable();
 
@@ -619,11 +632,8 @@ void Document::deleteEntity(Entity * e)
     // get id
     const Uid uid = e->uid();
 
-    // emit changed() once at the end
-    ConfigTransaction transaction(this);
-
-    // start undo group
-    d->undoManager->startTransaction("Remove entity");
+    // group all changes to one undo step, and emit changed() once at the end
+    Transaction transaction(this, "Remove entity");
 
     // make sure no edge points to the deleted node
     if (auto nodeEntity = qobject_cast<Node*>(e)) {
@@ -639,9 +649,6 @@ void Document::deleteEntity(Entity * e)
 
     // delete node, push will call ::redo()
     addUndoItem(new UndoDeleteEntity(uid, this));
-
-    // end undo group
-    d->undoManager->commitTransaction();
 
     // node really removed?
     Q_ASSERT(!d->entityMap.contains(uid));

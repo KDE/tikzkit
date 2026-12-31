@@ -21,6 +21,9 @@ private Q_SLOTS:
     void testNodeNamesAfterLoad();
     void testRenameEntity();
     void testTextOpacity();
+    void testSingleUndoItem();
+    void testUndoInTransaction();
+    void testCancelTransaction();
 };
 
 #endif // DOCUMENT_TEST_H

@@ -14,6 +14,7 @@
 #include <tikz/core/MetaPos.h>
 #include <tikz/core/Path.h>
 #include <tikz/core/Style.h>
+#include <tikz/core/Transaction.h>
 #include <tikz/core/UndoSetProperty.h>
 
 QTEST_MAIN(DocumentTest)
@@ -335,6 +336,102 @@ void DocumentTest::testTextOpacity()
     style->unsetTextOpacity();
     doc.style()->unsetTextOpacity();
     QCOMPARE(style->textOpacity(), 0.4);
+}
+
+void DocumentTest::testSingleUndoItem()
+{
+    // a change without a Transaction is a complete undo step as well
+    tikz::core::Document doc;
+    auto node = doc.createNode();
+    node->setPos(tikz::Pos(1, 1));
+    doc.undo();
+    QVERIFY(doc.redoAvailable());
+
+    // changed() is emitted once, after the undo step was added
+    int changedCount = 0;
+    connect(&doc, &tikz::core::ConfigObject::changed, &doc, [&]() {
+        ++changedCount;
+        QCOMPARE(doc.historyModel()->rowCount(), 2);
+        QVERIFY(!doc.redoAvailable());
+    });
+    node->setPos(tikz::Pos(2, 2));
+    QCOMPARE(changedCount, 1);
+    disconnect(&doc, &tikz::core::ConfigObject::changed, &doc, nullptr);
+
+    // the undo step is called like its undo item
+    auto name = [&doc](int row) {
+        return doc.historyModel()->index(row, 0).data().toString();
+    };
+    QCOMPARE(name(0), QString("Create Node"));
+    QCOMPARE(name(1), QString("Move Node"));
+
+    QVERIFY(doc.renameEntity(node->uid(), "foo"));
+    QCOMPARE(name(2), QString("Change Property"));
+
+    // the name of a Transaction has precedence
+    {
+        tikz::core::Transaction transaction(&doc, "Align Node");
+        node->setPos(tikz::Pos(3, 3));
+    }
+    QCOMPARE(name(3), QString("Align Node"));
+    QCOMPARE(doc.historyModel()->rowCount(), 4);
+}
+
+void DocumentTest::testUndoInTransaction()
+{
+    tikz::core::Document doc;
+    auto node = doc.createNode();
+    node->setPos(tikz::Pos(1, 1));
+    node->setPos(tikz::Pos(2, 2));
+    doc.undo();
+    QVERIFY(doc.redoAvailable());
+
+    // undo and redo do nothing, e.g. while dragging a node with the mouse
+    doc.beginTransaction("Move Node");
+    doc.undo();
+    QCOMPARE(node->pos(), tikz::Pos(1, 1));
+    doc.redo();
+    QCOMPARE(node->pos(), tikz::Pos(1, 1));
+    node->setPos(tikz::Pos(3, 3));
+    doc.undo();
+    QCOMPARE(node->pos(), tikz::Pos(3, 3));
+    doc.finishTransaction();
+
+    // afterwards, both work again
+    QCOMPARE(doc.historyModel()->rowCount(), 3);
+    doc.undo();
+    QCOMPARE(node->pos(), tikz::Pos(1, 1));
+    doc.undo();
+    QCOMPARE(node->pos(), tikz::Pos(0, 0));
+    doc.redo();
+    doc.redo();
+    QCOMPARE(node->pos(), tikz::Pos(3, 3));
+}
+
+void DocumentTest::testCancelTransaction()
+{
+    tikz::core::Document doc;
+    auto node = doc.createNode();
+    node->setPos(tikz::Pos(1, 1));
+
+    doc.beginTransaction("Change Node");
+    node->setPos(tikz::Pos(2, 2));
+    doc.addUndoItem(new tikz::core::UndoSetProperty(node->uid(), "text", "a"));
+
+    // reverting the changes must not create new undo items
+    int changedCount = 0;
+    connect(node, &tikz::core::ConfigObject::changed, &doc, [&]() {
+        ++changedCount;
+        QVERIFY(doc.undoActive());
+    });
+    doc.cancelTransaction();
+    QCOMPARE(changedCount, 2);
+    QVERIFY(!doc.undoActive());
+    doc.finishTransaction();
+
+    QCOMPARE(node->pos(), tikz::Pos(1, 1));
+    QCOMPARE(node->text(), QString());
+    QCOMPARE(doc.historyModel()->rowCount(), 2);
 }
 
 // kate: indent-width 4; replace-tabs on;

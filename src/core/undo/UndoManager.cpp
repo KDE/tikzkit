@@ -267,7 +267,11 @@ void UndoManager::cancelTransaction()
     // undo all, and delete group
     d->transactionCanceled = true;
     if (d->currentUndoGroup) {
+        // the undo items must not create new undo items
+        const bool wasActive = document()->setUndoActive(true);
         d->currentUndoGroup->undo();
+        document()->setUndoActive(wasActive);
+
         delete d->currentUndoGroup;
         d->currentUndoGroup = nullptr;
     }

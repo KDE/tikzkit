@@ -161,7 +161,8 @@ class TIKZKITCORE_EXPORT Document : public Entity
     //
     public:
         /**
-         * Get the undo stack of this document.
+         * Execute @p undoItem and add it to the running transaction. If there is
+         * none, @p undoItem is an undo step on its own with the name of the item.
          */
         void addUndoItem(tikz::core::UndoItem * undoItem);
 
@@ -226,14 +227,16 @@ class TIKZKITCORE_EXPORT Document : public Entity
     public Q_SLOTS:
         /**
          * Undo one undo group.
-         * Calling undo() only has an effect if undoAvailable() is @e true.
+         * Calling undo() only has an effect if undoAvailable() is @e true, and if
+         * no transaction is running.
          * @see undoAvailable(), undoAvailableChanged()
          */
         void undo();
 
         /**
          * Redo one redo group.
-         * Calling redo() only has an effect if redoAvailable() is @e true.
+         * Calling redo() only has an effect if redoAvailable() is @e true, and if
+         * no transaction is running.
          * @see redoAvailable(), redoAvailableChanged()
          */
         void redo();
