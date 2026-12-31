@@ -183,4 +183,21 @@ void TikzDocumentTest::testPropertyBrowserUndoRedo()
     delete doc;
 }
 
+void TikzDocumentTest::testChangeShape()
+{
+    std::unique_ptr<tikz::ui::Document> doc(tikz::ui::Editor::instance()->createDocument(nullptr));
+    auto node = doc->createNodeItem();
+    node->style()->setMinimumWidth(4.0_cm);
+    node->style()->setMinimumHeight(2.0_cm);
+
+    // a circle is as high as wide
+    const qreal outerSep = node->style()->outerSep().toPoint();
+    node->style()->setShape(tikz::Shape::ShapeEllipse);
+    QCOMPARE(node->anchor("north").y().toPoint(), (1.0_cm).toPoint() + outerSep);
+    node->style()->setShape(tikz::Shape::ShapeCircle);
+    QCOMPARE(node->anchor("north").y().toPoint(), (2.0_cm).toPoint() + outerSep);
+    node->style()->setShape(tikz::Shape::ShapeEllipse);
+    QCOMPARE(node->anchor("north").y().toPoint(), (1.0_cm).toPoint() + outerSep);
+}
+
 // kate: indent-width 4; replace-tabs on;

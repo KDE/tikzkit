@@ -15,6 +15,7 @@ private Q_SLOTS:
     void documentTest();
     void testRenameInPropertyBrowser();
     void testPropertyBrowserUndoRedo();
+    void testChangeShape();
 };
 
 #endif // TIKZ_DOCUMENT_TEST_H

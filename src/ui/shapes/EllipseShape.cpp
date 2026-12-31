@@ -46,7 +46,7 @@ EllipseShape::~EllipseShape()
 
 tikz::Shape EllipseShape::type() const
 {
-    return tikz::Shape::ShapeCircle;
+    return tikz::Shape::ShapeEllipse;
 }
 
 void EllipseShape::adjustShapeRect(const QRectF & textRect, QRectF & shapeRect) const
