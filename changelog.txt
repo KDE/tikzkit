@@ -1,3 +1,83 @@
+Qt Quick
+========
+
+This section describes the changes on the branch work/qml_port. The view does not use
+QGraphicsView anymore, but Qt Quick. All features work as before.
+
+Requirements: Qt 6.6 or newer, and the package qt6-quick-devel (openSUSE).
+
+
+1. Design
+---------
+
+- Only the drawing area, the grid and the rulers are drawn with Qt Quick. The main
+  window with menus, toolbox, property browser and history still uses widgets. The
+  QQuickView is embedded with QWidget::createWindowContainer().
+- C++ keeps the geometry, the tools and undo. QML only draws:
+
+    NodeItem, PathItem, handles   describe what to draw as list of DrawShapes
+    TikzScene                     list model with all items, selection, mouse events
+    Renderer                      scroll area: position and scale of the scene, passes
+                                  mouse and key events of the QQuickView to the scene
+    qml/View.qml                  layout of drawing area, grid and rulers
+    qml/DrawingArea.qml           draws all items of a TikzScene
+    qml/DrawShapes.qml            draws the shapes of one item with the QML type Shape
+
+- The text of nodes is converted from SVG to shapes as well, so it is sharp for all
+  zoom factors.
+- Curves are passed as quadratic curves with an error of at most 0.01pt, since Qt Quick
+  draws cubic curves less precise.
+
+
+2. Size on the screen
+---------------------
+
+As before, 1cm is 1cm on the screen for a zoom of 100%, if the screen reports its
+correct size. New: the scale is updated, if the window moves to a screen with another
+resolution. Tested with a scale factor of 1, 1.5 and 2 on X11, and 1 and 1.5 on Wayland.
+
+
+3. Changed behavior
+-------------------
+
+- Dragging a node is one step in the history. Before, each mouse move was one step.
+- Escape cancels dragging a node also if it was not dragged at its center.
+- Zooming with the mouse wheel keeps the position below the mouse.
+- The origin is in the center of a new view.
+
+
+4. Fixed bugs
+-------------
+
+- Changing the shape of a node from ellipse to circle did nothing.
+- Closing the last document crashed.
+- Undo and redo did two steps at once in the second and all further documents.
+- Del deleted a node while it was dragged with a handle.
+
+
+5. Tests
+--------
+
+ViewTest        new: size on the screen, zooming, scrolling, and selecting, moving,
+                resizing, rotating and deleting nodes
+QuickShapesTest new: compares Qt Quick with QPainter
+ShapeTest       draws with Qt Quick. The images have a different anti-aliasing. All 98
+                cases still match TeX.
+
+By default, all tests use the software renderer. To test the graphics card, set the
+environment variable QSG_RHI_BACKEND=opengl for ViewTest and QuickShapesTest.
+
+
+6. Known differences
+--------------------
+
+- The anti-aliasing on the graphics card is a bit different from the software renderer,
+  most visible for thin lines.
+- If anchors or handles overlap for a small zoom, the one on top is used. Zoom in to
+  get the others. This is the same as before.
+
+
+
 Path segments
 =============
 
