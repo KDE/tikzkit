@@ -18,16 +18,14 @@
  */
 
 #include "AbstractTool.h"
+#include "TikzScene.h"
 
-#include <QGraphicsScene>
-#include <QGraphicsSceneEvent>
-#include <QGraphicsView>
 #include <QKeyEvent>
 
 namespace tikz {
 namespace ui {
 
-AbstractTool::AbstractTool(tikz::ui::Document * doc, QGraphicsScene * scene)
+AbstractTool::AbstractTool(tikz::ui::Document * doc, TikzScene * scene)
     : QObject(scene)
     , m_document(doc)
     , m_scene(scene)
@@ -40,7 +38,7 @@ AbstractTool::~AbstractTool()
 {
 }
 
-QGraphicsScene * AbstractTool::scene() const
+TikzScene * AbstractTool::scene() const
 {
     return m_scene;
 }
@@ -50,28 +48,29 @@ tikz::ui::Document * AbstractTool::document() const
     return m_document;
 }
 
-void AbstractTool::mouseEnteredScene()
-{
-}
-
-void AbstractTool::mouseLeftScene()
-{
-}
-
 bool AbstractTool::grabsEvents() const
 {
     return false;
 }
 
-void AbstractTool::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
+void AbstractTool::mouseMoveEvent(MouseEvent * event)
 {
     Q_UNUSED(event)
 }
 
-QGraphicsView * AbstractTool::viewForEvent(QGraphicsSceneEvent * event)
+void AbstractTool::mousePressEvent(MouseEvent * event)
 {
-    QWidget * viewport = event->widget();
-    return viewport ? qobject_cast<QGraphicsView *>(viewport->parent()) : nullptr;
+    Q_UNUSED(event)
+}
+
+void AbstractTool::mouseReleaseEvent(MouseEvent * event)
+{
+    Q_UNUSED(event)
+}
+
+void AbstractTool::mouseDoubleClickEvent(MouseEvent * event)
+{
+    Q_UNUSED(event)
 }
 
 void AbstractTool::keyPressEvent(QKeyEvent * event)

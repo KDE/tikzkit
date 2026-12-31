@@ -18,9 +18,13 @@
  */
 
 #include "Grid.h"
+#include "TikzScene.h"
 
 #include <tikz/core/Value.h>
+#include <QLineF>
 #include <QPainter>
+#include <QRectF>
+#include <QVarLengthArray>
 
 namespace tikz {
 namespace ui {
@@ -30,6 +34,8 @@ class GridPrivate
 public:
     bool dirty = true;
     qreal zoom = 1.0;
+    QPointF origin;
+    QPointF pixelsPerPoint = QPointF(1, 1);
     QRectF rect;
     tikz::Unit unit = tikz::Unit::Centimeter;
 
@@ -166,8 +172,8 @@ public:
     }
 };
 
-Grid::Grid(QObject * parent)
-    : QObject(parent)
+Grid::Grid(QQuickItem * parent)
+    : QQuickPaintedItem(parent)
     , d(new GridPrivate())
 {
 }
@@ -177,11 +183,16 @@ Grid::~Grid()
     delete d;
 }
 
-void Grid::draw(QPainter * p, const QRectF & rect)
+void Grid::paint(QPainter * p)
 {
+    // the y axis of TikZ points upwards
+    const auto transform = QTransform(d->pixelsPerPoint.x(), 0, 0, -d->pixelsPerPoint.y(),
+                                      d->origin.x(), d->origin.y());
+    const QRectF rect = transform.inverted().mapRect(boundingRect()) | TikzScene::sceneRect();
     d->updateCache(rect);
 
     p->save();
+    p->setTransform(transform, true);
     p->setRenderHints(QPainter::Antialiasing, false);
 
     QPen pen(QColor(230, 230, 230));
@@ -200,11 +211,12 @@ void Grid::draw(QPainter * p, const QRectF & rect)
     p->restore();
 }
 
-void Grid::setUnit(tikz::Unit unit) noexcept
+void Grid::setUnit(tikz::Unit unit)
 {
     if (d->unit != unit) {
         d->unit = unit;
         d->dirty = true;
+        update();
     }
 }
 
@@ -213,11 +225,28 @@ tikz::Unit Grid::unit() const noexcept
     return d->unit;
 }
 
-void Grid::setZoom(qreal zoomFactor) noexcept
+void Grid::setZoom(qreal zoomFactor)
 {
     if (d->zoom != zoomFactor) {
         d->zoom = zoomFactor;
         d->dirty = true;
+        update();
+    }
+}
+
+void Grid::setOrigin(const QPointF & origin)
+{
+    if (d->origin != origin) {
+        d->origin = origin;
+        update();
+    }
+}
+
+void Grid::setPixelsPerPoint(const QPointF & pixelsPerPoint)
+{
+    if (d->pixelsPerPoint != pixelsPerPoint) {
+        d->pixelsPerPoint = pixelsPerPoint;
+        update();
     }
 }
 

@@ -19,11 +19,6 @@
 
 #include "ResizeHandle.h"
 
-#include <QPainter>
-#include <QStyleOptionGraphicsItem>
-
-#include <QDebug>
-
 namespace tikz {
 namespace ui {
 
@@ -32,29 +27,9 @@ ResizeHandle::ResizeHandle(Position position)
 {
 }
 
-ResizeHandle::~ResizeHandle()
+DrawShapes ResizeHandle::createShapes() const
 {
-}
-
-int ResizeHandle::type() const
-{
-    return UserType + 5;
-}
-
-void ResizeHandle::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
-{
-    Q_UNUSED(widget);
-    Q_UNUSED(option);
-
-    painter->save();
-    painter->setRenderHints(QPainter::Antialiasing);
-
-    painter->setPen(Qt::black);
-    painter->setBrush(isHovered() ? Qt::yellow : Qt::green);
-
-    painter->drawRect(rect());
-
-    painter->restore();
+    return {rectangle(Qt::green)};
 }
 
 }

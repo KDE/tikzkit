@@ -18,91 +18,54 @@
  */
 
 #include "NodeItem.h"
-#include <tikz/core/Style.h>
-#include "NodeText.h"
-#include "DrawShape.h"
+
 #include "AbstractShape.h"
 #include "DocumentPrivate.h"
+#include "MouseEvent.h"
+#include "NodeText.h"
+#include "TikzScene.h"
 
-#include <QPainter>
-#include <QGraphicsScene>
-#include <QGraphicsView>
-#include <QTextLayout>
-#include <QGraphicsTextItem>
-#include <QStyle>
-#include <QStyleOptionGraphicsItem>
-#include <QPainterPath>
-#include <QPixmap>
+#include <tikz/core/Style.h>
+#include <tikz/core/Transaction.h>
 
-#include <QDebug>
+#include <QKeyEvent>
 
 #include <cmath>
+#include <memory>
+#include <utility>
+#include <vector>
 
 namespace tikz {
 namespace ui {
 
 class NodeItemPrivate
 {
-    NodeItem* q;
-
     public:
-        NodeItemPrivate(NodeItem * nodeItem) : q(nodeItem) {}
+        tikz::core::Node * node = nullptr;
+        std::unique_ptr<NodeText> text;
+        std::unique_ptr<AbstractShape> shape;
 
-        tikz::core::Node* node;
-        NodeText* textItem;
-        AbstractShape * shape;
-
-        bool itemChangeRunning : 1;
-        bool dirty : 1;
-        QPainterPath shapePath;
-        QPainterPath outlinePath;
-
-    public:
-        void updateCache()
-        {
-            if (!dirty) return;
-            dirty = false;
-
-            if (node->style()->shape() != shape->type()) {
-                delete shape;
-                shape = createShape(node->style()->shape(), q);
-            }
-
-            shapePath = shape->shape();
-            outlinePath = shape->outline();
-
-            q->setRotation(node->style()->rotation());
-
-            q->update();
-        }
+        // while moving nodes: all moved nodes with their positions before
+        std::unique_ptr<tikz::core::Transaction> moveTransaction;
+        std::vector<std::pair<NodeItem *, QPointF>> startPositions;
 };
 
-NodeItem::NodeItem(tikz::core::Node * node, QGraphicsItem * parent)
-    : TikzItem(parent)
-    , d(new NodeItemPrivate(this))
+NodeItem::NodeItem(tikz::core::Node * node)
+    : TikzItem()
+    , d(new NodeItemPrivate())
 {
-    d->dirty = false;
     d->node = node;
-    d->shape = new AbstractShape(this);
-    d->itemChangeRunning = false;
+    d->shape.reset(createShape(node->style()->shape(), this));
 
-    connect(d->node, SIGNAL(changed()), this, SLOT(styleChanged()));
+    connect(node, &tikz::core::Node::changed, this, &NodeItem::updateNode);
+    d->text.reset(new NodeText(this));
 
-    setFlag(QGraphicsItem::ItemIsMovable, true);
-    setFlag(QGraphicsItem::ItemSendsGeometryChanges, true);
-    setFlag(QGraphicsItem::ItemIsSelectable, true);
-
-    d->textItem = new NodeText(this);
-    d->textItem->setPos(boundingRect().center());
-
-    setCacheMode(QGraphicsItem::DeviceCoordinateCache);
-
-    slotSetPos(node->pos());
+    TikzItem::setPos(node->pos());
+    setRotation(style()->rotation());
 }
 
 NodeItem::~NodeItem()
 {
-    delete d->shape;
     delete d;
 }
 
@@ -110,11 +73,6 @@ DocumentPrivate * NodeItem::document() const
 {
     Q_ASSERT(qobject_cast<DocumentPrivate*>(d->node->document()) != nullptr);
     return qobject_cast<DocumentPrivate*>(d->node->document());
-}
-
-int NodeItem::type() const
-{
-    return UserType + 2;
 }
 
 tikz::core::Node * NodeItem::node()
@@ -132,40 +90,32 @@ tikz::core::Style* NodeItem::style() const
     return d->node->style();
 }
 
+void NodeItem::setPos(const tikz::Pos & pos)
+{
+    d->node->setPos(pos);
+}
+
 QStringList NodeItem::supportedAnchors() const
 {
-    // make sure cache is up-to-date
-    d->updateCache();
-
     return d->shape->supportedAnchors();
 }
 
 tikz::Pos NodeItem::anchor(const QString & anchor) const
 {
-    // make sure cache is up-to-date
-    d->updateCache();
-
-    const QPointF p = d->shape->anchorPos(anchor);
-    return mapToScene(p);
+    return mapToScene(d->shape->anchorPos(anchor));
 }
 
 QPointF NodeItem::contactPoint(const QString & anchor, qreal rad) const
 {
-    // make sure cache is up-to-date
-    d->updateCache();
-
     // adapt angle to account for the self rotation of this node
     rad -= rotation() * M_PI / 180.0;
 
-    const QPointF p = d->shape->contactPoint(anchor, rad);
-    return mapToScene(p);
+    return mapToScene(d->shape->contactPoint(anchor, rad));
 }
 
 QRectF NodeItem::shapeRect() const
 {
-    d->updateCache();
-
-    const QRectF textRect = d->textItem->textRect();
+    const QRectF textRect = d->text->textRect();
     const tikz::Value innerSep = style()->innerSep();
 
     qreal w = textRect.width() + 2.0 * innerSep.toPoint();
@@ -175,6 +125,7 @@ QRectF NodeItem::shapeRect() const
     if (w < style()->minimumWidth().toPoint()) {
         w = style()->minimumWidth().toPoint();
     }
+
     if (h < style()->minimumHeight().toPoint()) {
         h = style()->minimumHeight().toPoint();
     }
@@ -184,71 +135,83 @@ QRectF NodeItem::shapeRect() const
 
     // center shape rect at (0, 0)
     rect.moveCenter(QPointF(0, 0));
-
     return rect;
 }
 
-void NodeItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
+QRectF NodeItem::textRect() const
 {
-    Q_UNUSED(widget);
-    Q_UNUSED(option);
-
-    // debugging: bounding rect
-//     painter->drawRect(boundingRect());
-
-    d->updateCache();
-    paintShapes(painter, filledPath(d->shapePath, style()) + strokedPath(d->shapePath, style()));
+    return d->text->textRect();
 }
 
-QRectF NodeItem::boundingRect() const
+bool NodeItem::isSelectable() const
 {
-    // at this point, the bounding rect must always be up-to-date, otherwise
-    // we have called prepareGeometryChange() without updating the cache.
-    // And updating the cache here is too late, since prepareGeometryChange()
-    // is always followed by a call of boundingRect().
-    Q_ASSERT(d->dirty == false);
-
-    return d->outlinePath.boundingRect();
+    return true;
 }
 
-QPainterPath NodeItem::shape() const
+bool NodeItem::contains(const QPointF & point) const
 {
-    // make sure cache is up-to-date
-    d->updateCache();
-
-    return d->outlinePath;
+    return d->shape->outline().contains(point);
 }
 
-QVariant NodeItem::itemChange(GraphicsItemChange change, const QVariant & value)
+void NodeItem::mouseMoveEvent(MouseEvent * event)
 {
-    if (change == ItemPositionChange && scene() && !d->itemChangeRunning) {
-        d->itemChangeRunning = true;
-        QPointF newPos = value.toPointF();
-        d->node->setPos(newPos);
-        d->itemChangeRunning = false;
+    const QPointF delta = event->scenePos - scene()->mousePressPos();
+    if (!d->moveTransaction) {
+        if (delta.isNull()) {
+            return;
+        }
+        d->moveTransaction.reset(new tikz::core::Transaction(document(), QStringLiteral("Move Node")));
+        d->startPositions = {{this, pos()}};
+        for (TikzItem * item : scene()->selectedItems()) {
+            auto node = qobject_cast<NodeItem *>(item);
+            if (node && node != this) {
+                d->startPositions.push_back({node, node->pos()});
+            }
+        }
     }
 
-    return QGraphicsObject::itemChange(change, value);
+    for (const auto & [node, startPos] : d->startPositions) {
+        node->setPos(startPos + delta);
+    }
 }
 
-void NodeItem::slotSetPos(const QPointF& pos)
+void NodeItem::mouseReleaseEvent(MouseEvent * event)
 {
-    if (d->itemChangeRunning) return;
-
-    // the tikz::core::Node position changed.
-    // propagate this to this NodeItem::setPos().
-    setPos(pos);
+    if (d->moveTransaction) {
+        d->startPositions.clear();
+        d->moveTransaction.reset();
+    } else {
+        TikzItem::mouseReleaseEvent(event);
+    }
 }
 
-void NodeItem::styleChanged()
+void NodeItem::keyPressEvent(QKeyEvent * event)
 {
-    prepareGeometryChange();
-    if (d->node->pos() != tikz::Pos(pos())) slotSetPos(d->node->pos());
+    if (event->key() == Qt::Key_Escape && d->moveTransaction) {
+        // restore all nodes, and ignore the mouse until the button is released
+        d->startPositions.clear();
+        d->moveTransaction->cancel();
+        event->accept();
+    } else {
+        event->ignore();
+    }
+}
 
-    // prepareGeometryChange() will trigger a call of boundingRect(), therefore
-    // we have to update the cache
-    d->dirty = true;
-    d->updateCache();
+DrawShapes NodeItem::createShapes() const
+{
+    const QPainterPath path = d->shape->shape();
+    return filledPath(path, style()) + strokedPath(path, style()) + d->text->shapes();
+}
+
+void NodeItem::updateNode()
+{
+    if (style()->shape() != d->shape->type()) {
+        d->shape.reset(createShape(style()->shape(), this));
+    }
+
+    TikzItem::setPos(d->node->pos());
+    setRotation(style()->rotation());
+    updateShapes();
 
     Q_EMIT changed();
 }

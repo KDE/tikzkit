@@ -41,7 +41,7 @@ namespace ui {
  * Computes the course of a path exactly as TikZ does.
  *
  * This class only depends on the PathData and the borders of the nodes. It does
- * not know the graphics scene, so that all kinds of views can use it. All
+ * not know the scene, so that all kinds of views can use it. All
  * positions are scene coordinates in pt.
  *
  * The rules are the ones of tikz.code.tex, tikzlibrarytopaths.code.tex and

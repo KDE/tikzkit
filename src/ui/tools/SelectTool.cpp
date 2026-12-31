@@ -27,10 +27,8 @@
 #include <tikz/core/UndoSetProperty.h>
 #include "Document.h"
 
-#include <QGraphicsScene>
 #include <QKeyEvent>
 
-#include <QDebug>
 
 namespace tikz {
 namespace ui {
@@ -40,24 +38,12 @@ static void setProp(const tikz::core::Uid & entity, const QString & key, const Q
     entity.document()->addUndoItem(new tikz::core::UndoSetProperty(entity, key, value));
 }
 
-SelectTool::SelectTool(tikz::ui::Document * doc, QGraphicsScene * scene)
+SelectTool::SelectTool(tikz::ui::Document * doc, TikzScene * scene)
     : AbstractTool(doc, scene)
 {
 }
 
 SelectTool::~SelectTool()
-{
-}
-
-void SelectTool::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
-{
-}
-
-void SelectTool::mousePressEvent(QGraphicsSceneMouseEvent * event)
-{
-}
-
-void SelectTool::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
 {
 }
 

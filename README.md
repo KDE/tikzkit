@@ -15,8 +15,8 @@ TikZKit is written in modern C++ and Qt6.
 It is organized in two libraries following the model/view concept, and the application:
 1. tikzcore: This library provides the data model. The model entirely defines a
    TikZ picture. The model itself is represented by the class tikz::core::Document.
-2. tikzui: This library provides the view. It renders the scene by using the
-   QGraphicsView based on a tikz::core::Document.
+2. tikzui: This library provides the view. It renders the scene with Qt Quick
+   based on a tikz::core::Document.
 3. TikZKit: The application is a thin wrapper around the libraries tikzcore and
    tikzui.
 

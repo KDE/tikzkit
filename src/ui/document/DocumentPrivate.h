@@ -27,7 +27,6 @@
 #include "PathGeometry.h"
 #include <tikz/core/MetaPos.h>
 
-class QGraphicsView;
 
 namespace tikz {
 namespace core {
@@ -102,7 +101,7 @@ class DocumentPrivate : public tikz::ui::Document
         tikz::Pos scenePos(const tikz::core::MetaPos & pos) const override;
 
         /**
-         * Returns the QGraphicsScene based scene.
+         * Returns the scene.
          */
         TikzScene * scene() const;
 
@@ -238,7 +237,7 @@ class DocumentPrivate : public tikz::ui::Document
         QHash<tikz::core::Uid, tikz::ui::PathItem *> m_pathMap;
 
         /**
-         * Graphics scene for the document.
+         * Scene of the document.
          */
         TikzScene * m_scene;
 

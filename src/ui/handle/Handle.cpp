@@ -18,42 +18,19 @@
  */
 
 #include "Handle.h"
-
-#include <QPainter>
-#include <QStyleOptionGraphicsItem>
-#include <QGraphicsSceneMouseEvent>
-#include <QGraphicsView>
-
-#include <QDebug>
+#include "MouseEvent.h"
 
 namespace tikz {
 namespace ui {
 
-Handle::Handle(Type type, Position position)
-    : TikzItem()
+// size of a handle in pixels
+static constexpr QRectF s_rect(-4, -4, 8, 8);
+
+Handle::Handle(Type type, Position position, qreal zValue)
+    : TikzItem(zValue)
     , m_type(type)
     , m_position(position)
 {
-    // by default, only left mouse button triggers events
-    setAcceptedMouseButtons(Qt::LeftButton);
-
-    // show above paths and nodes
-    setZValue(10.0);
-
-    // force visually the same size, independent of zooming
-    setFlag(ItemIgnoresTransformations, true);
-
-    // set correct rect size
-    setRect(QRectF(-4, -4, 8, 8));
-}
-
-Handle::~Handle()
-{
-}
-
-int Handle::type() const
-{
-    return UserType + 5;
 }
 
 Handle::Position Handle::handlePos() const
@@ -66,93 +43,53 @@ Handle::Type Handle::handleType() const
     return m_type;
 }
 
-QRectF Handle::rect() const
+bool Handle::hasFixedSize() const
 {
-    return m_handleRect;
+    return true;
 }
 
-void Handle::setRect(const QRectF & rect)
+bool Handle::contains(const QPointF & point) const
 {
-    prepareGeometryChange();
-    m_handleRect = rect;
-    update();
+    // include the line
+    return s_rect.adjusted(-0.5, -0.5, 0.5, 0.5).contains(point);
 }
 
-void Handle::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
+void Handle::mousePressEvent(MouseEvent * event)
 {
-    Q_UNUSED(widget);
-    Q_UNUSED(option);
-
-    // debugging
-//     painter->drawRect(boundingRect());
+    Q_EMIT mousePressed(this, event->scenePos, event->view);
 }
 
-QRectF Handle::boundingRect() const
+void Handle::mouseMoveEvent(MouseEvent * event)
 {
-    return m_handleRect.adjusted(0, 0, 1, 1);
+    Q_EMIT positionChanged(this, event->scenePos, event->view);
 }
 
-bool Handle::isActive() const
+void Handle::mouseReleaseEvent(MouseEvent * event)
 {
-    return m_active;
+    Q_EMIT mouseReleased(this, event->scenePos, event->view);
 }
 
-void Handle::activate()
+DrawShape Handle::rectangle(const QColor & color) const
 {
-    if (!m_active) {
-        m_active = true;
-        update();
-    }
+    QPainterPath path;
+    path.addRect(s_rect);
+    return handleShape(path, color);
 }
 
-void Handle::deactivate()
+DrawShape Handle::circle(const QColor & color) const
 {
-    if (m_active) {
-        m_active = false;
-        update();
-    }
+    QPainterPath path;
+    path.addEllipse(s_rect);
+    return handleShape(path, color);
 }
 
-/**
- * Helper to find the QGraphicsView that sent this @p event.
- * The return value may be 0 for user-generated mouse events.
- */
-static QGraphicsView * viewForEvent(QGraphicsSceneEvent * event)
+DrawShape Handle::handleShape(const QPainterPath & path, const QColor & color) const
 {
-    QWidget *viewport = event->widget();
-    if (viewport) {
-        return qobject_cast<QGraphicsView *>(viewport->parent());
-    }
-    return nullptr;
-}
-
-void Handle::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
-{
-    Q_EMIT positionChanged(this, event->scenePos(), viewForEvent(event));
-
-    event->accept();
-}
-
-void Handle::mousePressEvent(QGraphicsSceneMouseEvent * event)
-{
-    if (event->button() == Qt::LeftButton) {
-        Q_EMIT mousePressed(this, event->scenePos(), viewForEvent(event));
-
-        activate();
-
-        event->accept();
-    }
-}
-
-void Handle::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
-{
-    if (event->button() == Qt::LeftButton) {
-        Q_EMIT mouseReleased(this, event->scenePos(), viewForEvent(event));
-
-        deactivate();
-
-        event->accept();
-    }
+    DrawShape shape;
+    shape.path = path;
+    shape.strokeColor = Qt::black;
+    shape.fillColor = isHovered() ? QColor(Qt::yellow) : color;
+    return shape;
 }
 
 }

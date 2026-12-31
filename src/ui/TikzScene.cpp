@@ -20,212 +20,301 @@
 #include "TikzScene.h"
 
 #include "DocumentPrivate.h"
+#include "MouseEvent.h"
 #include "NodeItem.h"
 #include "PathItem.h"
-#include "AbstractTool.h"
-#include "ProxyTool.h" // FIXME: only temporarily
+#include "ProxyTool.h"
+#include "Renderer.h"
 
 #include <tikz/core/Transaction.h>
 #include <tikz/core/Value.h>
 
-#include <QGraphicsItem>
-#include <QGraphicsSceneMouseEvent>
-#include <QGraphicsView>
-#include <QVarLengthArray>
-#include <QDebug>
 #include <QKeyEvent>
-#include <QUndoStack>
 
-#include <math.h>
+#include <algorithm>
 
 namespace tikz {
 namespace ui {
 
-class TikzScenePrivate
-{
-public:
-    // associated tikz Document
-    DocumentPrivate * doc = nullptr;
-
-    // The size of the cells in the grid.
-    int subDivisions = 1;
-
-    // Mouse edit mode
-    TikzEditMode editMode = TikzEditMode::ModeSelect;
-
-    // currently active tool
-    AbstractTool * tool = nullptr;
-};
-
 TikzScene::TikzScene(DocumentPrivate * doc)
-    : QGraphicsScene(doc)
-    , d(new TikzScenePrivate())
+    : QAbstractListModel(doc)
+    , m_doc(doc)
 {
-    d->doc = doc;
-    d->tool = new ProxyTool(doc, this);
-
-    connect(doc, &DocumentPrivate::changed, this, &TikzScene::updateSceneRect);
-    updateSceneRect();
+    m_tool = new ProxyTool(doc, this);
 }
 
 TikzScene::~TikzScene()
 {
     // tools remove their items from the scene
-    delete d->tool;
-    delete d;
+    delete m_tool;
 }
 
 DocumentPrivate * TikzScene::document() const
 {
-    return d->doc;
+    return m_doc;
+}
+
+QRectF TikzScene::sceneRect()
+{
+    return QRectF(-tikz::cm2pt(15), -tikz::cm2pt(15), tikz::cm2pt(30), tikz::cm2pt(30));
+}
+
+void TikzScene::addItem(TikzItem * item)
+{
+    Q_ASSERT(!item->m_scene);
+    item->m_scene = this;
+    item->updateShapes();
+
+    beginInsertRows(QModelIndex(), m_items.size(), m_items.size());
+    m_items.append(item);
+    endInsertRows();
+}
+
+void TikzScene::removeItem(TikzItem * item)
+{
+    const int index = m_items.indexOf(item);
+    Q_ASSERT(index >= 0);
+
+    beginRemoveRows(QModelIndex(), index, index);
+    m_items.remove(index);
+    endRemoveRows();
+
+    item->m_scene = nullptr;
+    if (m_hoveredItem == item) {
+        m_hoveredItem = nullptr;
+    }
+    if (m_mouseGrabber == item) {
+        m_mouseGrabber = nullptr;
+    }
+    if (item->m_selected) {
+        item->m_selected = false;
+        m_selectedItems.removeOne(item);
+        Q_EMIT selectionChanged();
+    }
+}
+
+QVector<TikzItem *> TikzScene::itemsAt(const QPointF & scenePos, const QPointF & pixelsPerPoint) const
+{
+    QVector<TikzItem *> items;
+    for (auto it = m_items.rbegin(); it != m_items.rend(); ++it) {
+        if ((*it)->contains((*it)->mapFromScene(scenePos, pixelsPerPoint))) {
+            items.append(*it);
+        }
+    }
+    // for the same z value, items added later are on top
+    std::stable_sort(items.begin(), items.end(), [](const TikzItem * lhs, const TikzItem * rhs) {
+        return lhs->zValue() > rhs->zValue();
+    });
+    return items;
+}
+
+QVector<TikzItem *> TikzScene::selectedItems() const
+{
+    return m_selectedItems;
+}
+
+void TikzScene::setSelectedItems(const QVector<TikzItem *> & items)
+{
+    if (m_selectedItems == items) {
+        return;
+    }
+
+    const QVector<TikzItem *> changedItems = m_selectedItems + items;
+    m_selectedItems = items;
+    for (TikzItem * item : changedItems) {
+        item->m_selected = items.contains(item);
+        item->updateShapes();
+    }
+    Q_EMIT selectionChanged();
+}
+
+void TikzScene::clearSelection()
+{
+    setSelectedItems({});
 }
 
 void TikzScene::setEditMode(TikzEditMode mode)
 {
-    if (mode != d->editMode) {
+    if (mode != m_editMode) {
         // new items are created without affecting the selected ones
         if (mode != TikzEditMode::ModeSelect) {
             clearSelection();
         }
-
-        d->editMode = mode;
-
+        m_editMode = mode;
         Q_EMIT editModeChanged(mode);
     }
 }
 
 TikzEditMode TikzScene::editMode() const
 {
-    return d->editMode;
+    return m_editMode;
 }
 
-void TikzScene::mousePressEvent(QGraphicsSceneMouseEvent * event)
+void TikzScene::mousePressEvent(MouseEvent * event)
 {
-    if (d->tool->grabsEvents()) {
-        d->tool->mousePressEvent(event);
-        event->accept();
+    m_mousePressPos = event->scenePos;
+    if (m_tool->grabsEvents()) {
+        m_tool->mousePressEvent(event);
         return;
     }
 
-    // first let QGraphicsScene do its work
-    QGraphicsScene::mousePressEvent(event);
-    if (event->isAccepted()) {
-        return;
+    // the first item that accepts the event also gets all following events
+    for (TikzItem * item : itemsAt(event->scenePos, event->view->pixelsPerPoint())) {
+        event->accepted = true;
+        m_mouseGrabber = item;
+        item->mousePressEvent(event);
+        if (event->accepted) {
+            return;
+        }
+        m_mouseGrabber = nullptr;
     }
 
-    // event not accepted, so pass it on to the tool
-    if (d->tool) {
-        d->tool->mousePressEvent(event);
-        event->accept();
+    if (!(event->modifiers & Qt::ControlModifier)) {
+        clearSelection();
     }
+    m_tool->mousePressEvent(event);
 }
 
-void TikzScene::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
+void TikzScene::mouseMoveEvent(MouseEvent * event)
 {
-    if (d->tool->grabsEvents()) {
-        d->tool->mouseMoveEvent(event);
-        event->accept();
-        return;
-    }
-
-    // first let QGraphicsScene do its work
-    QGraphicsScene::mouseMoveEvent(event);
-    if (event->isAccepted()) {
-        return;
-    }
-
-    // event not accepted, so pass it on to the tool
-    if (d->tool) {
-        d->tool->mouseMoveEvent(event);
-        event->accept();
+    if (m_tool->grabsEvents()) {
+        m_tool->mouseMoveEvent(event);
+    } else if (m_mouseGrabber) {
+        m_mouseGrabber->mouseMoveEvent(event);
+    } else {
+        const auto items = itemsAt(event->scenePos, event->view->pixelsPerPoint());
+        setHoveredItem(items.isEmpty() ? nullptr : items.first());
+        m_tool->mouseMoveEvent(event);
     }
 }
 
-void TikzScene::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
+void TikzScene::mouseReleaseEvent(MouseEvent * event)
 {
-    if (d->tool->grabsEvents()) {
-        d->tool->mouseReleaseEvent(event);
-        event->accept();
-        return;
-    }
-
-    // first let QGraphicsScene do its work
-    QGraphicsScene::mouseReleaseEvent(event);
-    if (event->isAccepted()) {
-        return;
-    }
-
-    if (d->tool) {
-        d->tool->mouseReleaseEvent(event);
-        event->accept();
+    if (m_tool->grabsEvents()) {
+        m_tool->mouseReleaseEvent(event);
+    } else if (m_mouseGrabber) {
+        TikzItem * item = m_mouseGrabber;
+        m_mouseGrabber = nullptr;
+        item->mouseReleaseEvent(event);
+    } else {
+        m_tool->mouseReleaseEvent(event);
     }
 }
 
-void TikzScene::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
+void TikzScene::mouseDoubleClickEvent(MouseEvent * event)
 {
-    if (d->tool->grabsEvents()) {
-        d->tool->mouseDoubleClickEvent(event);
-        event->accept();
+    if (m_tool->grabsEvents()) {
+        m_tool->mouseDoubleClickEvent(event);
         return;
     }
 
-    QGraphicsScene::mouseDoubleClickEvent(event);
+    // Qt also sends the second press event of a double click
+    if (m_mouseGrabber) {
+        mouseReleaseEvent(event);
+    }
+
+    for (TikzItem * item : itemsAt(event->scenePos, event->view->pixelsPerPoint())) {
+        event->accepted = true;
+        m_mouseGrabber = item;
+        item->mouseDoubleClickEvent(event);
+        if (event->accepted) {
+            return;
+        }
+        m_mouseGrabber = nullptr;
+    }
 }
 
-void TikzScene::contextMenuEvent(QGraphicsSceneContextMenuEvent * event)
+void TikzScene::contextMenuEvent(MouseEvent * event)
 {
-    if (d->tool->grabsEvents()) {
-        event->accept();
+    if (m_tool->grabsEvents() || m_mouseGrabber) {
         return;
     }
 
-    QGraphicsScene::contextMenuEvent(event);
-}
-
-void TikzScene::keyPressEvent(QKeyEvent * keyEvent)
-{
-    // pass key event to current tool, if possible
-    if (d->tool) {
-        d->tool->keyPressEvent(keyEvent);
-        if (keyEvent->isAccepted()) {
+    for (TikzItem * item : itemsAt(event->scenePos, event->view->pixelsPerPoint())) {
+        event->accepted = true;
+        item->contextMenuEvent(event);
+        if (event->accepted) {
             return;
         }
     }
+    clearSelection();
+}
 
-    // on Del, remove selected items
-    if (keyEvent->key() == Qt::Key_Delete && !document()->transactionRunning()) {
-        // group deletion of items
-        tikz::core::Transaction transaction(d->doc, QStringLiteral("Delete Items"));
+void TikzScene::mouseLeaveEvent()
+{
+    if (!m_mouseGrabber) {
+        setHoveredItem(nullptr);
+    }
+}
 
-        // delete all selected items
-        for (QGraphicsItem* item : selectedItems()) {
-            if (item->type() == QGraphicsItem::UserType + 2) {
-                NodeItem* node = dynamic_cast<NodeItem*>(item);
-                Q_ASSERT(node);
-                d->doc->deleteNodeItem(node);
-            } else if (item->type() == QGraphicsItem::UserType + 3) {
-                tikz::ui::PathItem * path = dynamic_cast<tikz::ui::PathItem*>(item);
-                Q_ASSERT(path);
-                d->doc->deletePathItem(path);
-            }
+QPointF TikzScene::mousePressPos() const
+{
+    return m_mousePressPos;
+}
+
+void TikzScene::setHoveredItem(TikzItem * item)
+{
+    if (m_hoveredItem != item) {
+        if (m_hoveredItem) {
+            m_hoveredItem->setHovered(false);
         }
+        m_hoveredItem = item;
+        if (m_hoveredItem) {
+            m_hoveredItem->setHovered(true);
+        }
+    }
+}
 
-        keyEvent->accept();
+void TikzScene::keyPressEvent(QKeyEvent * event)
+{
+    if (m_mouseGrabber) {
+        m_mouseGrabber->keyPressEvent(event);
+        if (event->isAccepted()) {
+            return;
+        }
+        event->accept();
+    }
+
+    // pass key event to current tool, if possible
+    m_tool->keyPressEvent(event);
+    if (event->isAccepted()) {
         return;
     }
 
-    // nothing done with the event, pass on
-    QGraphicsScene::keyPressEvent(keyEvent);
+    // on Del, remove selected items
+    if (event->key() == Qt::Key_Delete && !document()->transactionRunning()) {
+
+        // group deletion of items
+        tikz::core::Transaction transaction(m_doc, QStringLiteral("Delete Items"));
+
+        // delete all selected items
+        for (TikzItem * item : selectedItems()) {
+            if (auto node = qobject_cast<NodeItem *>(item)) {
+                m_doc->deleteNodeItem(node);
+            } else if (auto path = qobject_cast<PathItem *>(item)) {
+                m_doc->deletePathItem(path);
+            }
+        }
+        event->accept();
+    }
 }
 
-void TikzScene::updateSceneRect()
+int TikzScene::rowCount(const QModelIndex & parent) const
 {
-    // set sane scene rect
-    setSceneRect(-tikz::cm2pt(15), -tikz::cm2pt(15),
-                 tikz::cm2pt(30), tikz::cm2pt(30));
-    return;
-    qDebug() << "ITEM SCENERECT CHANGED";
-    setSceneRect(itemsBoundingRect());
+    return parent.isValid() ? 0 : m_items.size();
+}
+
+QVariant TikzScene::data(const QModelIndex & index, int role) const
+{
+    if (!index.isValid() || role != Qt::UserRole) {
+        return QVariant();
+    }
+    return QVariant::fromValue<QObject *>(m_items[index.row()]);
+}
+
+QHash<int, QByteArray> TikzScene::roleNames() const
+{
+    return {{Qt::UserRole, "item"}};
 }
 
 }

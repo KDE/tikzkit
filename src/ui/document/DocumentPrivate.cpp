@@ -40,7 +40,6 @@
 #include "TikzScene.h"
 
 #include <QDebug>
-#include <QGraphicsView>
 
 namespace tikz {
 namespace ui {
@@ -77,7 +76,7 @@ DocumentPrivate::DocumentPrivate(QObject * parent)
     // edit the segments of a path, if it is the only selected item
     connect(m_scene, &TikzScene::selectionChanged, this, [this]() {
         const auto items = m_scene->selectedItems();
-        const auto path = items.size() == 1 ? dynamic_cast<PathItem *>(items.first()) : nullptr;
+        const auto path = items.size() == 1 ? qobject_cast<PathItem *>(items.first()) : nullptr;
         m_pathSelection->setPath(path ? path->uid() : tikz::core::Uid());
     });
 
@@ -486,7 +485,7 @@ tikz::core::Entity * DocumentPrivate::createEntity(const tikz::core::Uid & uid, 
             m_nodes.append(nodeItem);
             m_nodeMap.insert(uid, nodeItem);
 
-            // add to graphics scene
+            // add to scene
             m_scene->addItem(nodeItem);
 
             break;
@@ -501,7 +500,7 @@ tikz::core::Entity * DocumentPrivate::createEntity(const tikz::core::Uid & uid, 
             m_paths.append(pathItem);
             m_pathMap.insert(uid, pathItem);
 
-            // add to graphics scene
+            // add to scene
             m_scene->addItem(pathItem);
 
             break;

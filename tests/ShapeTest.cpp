@@ -27,14 +27,16 @@
 #include <tikz/ui/Document.h>
 #include <tikz/ui/NodeItem.h>
 #include <tikz/ui/PathItem.h>
+#include <tikz/ui/TikzScene.h>
 
 #include <QtTest/QTest>
 #include <QColorSpace>
 #include <QDir>
-#include <QGraphicsScene>
 #include <QImage>
 #include <QPainter>
 #include <QProcess>
+#include <QQuickItem>
+#include <QQuickView>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
@@ -112,19 +114,35 @@ static bool saveCropped(const QImage & image, const QPointF & origin, const QStr
 }
 
 /**
+ * Returns the bounding rect of @p item in the scene, without the width of lines.
+ */
+static QRectF sceneBoundingRect(const TikzItem * item)
+{
+    QRectF rect;
+    for (const auto & shape : item->shapes()) {
+        QPolygonF polygon = shape.path.boundingRect();
+        for (QPointF & point : polygon) {
+            point = item->mapToScene(point);
+        }
+        rect |= polygon.boundingRect();
+    }
+    return rect;
+}
+
+/**
  * Draw @p doc with TikzKit.
  */
 static bool renderScene(tikz::ui::Document * doc, const QString & fileName)
 {
-    QGraphicsScene * scene = nullptr;
+    tikz::ui::TikzScene * scene = nullptr;
     QRectF rect;
     for (auto item : doc->nodeItems()) {
         scene = item->scene();
-        rect |= item->sceneBoundingRect();
+        rect |= sceneBoundingRect(item);
     }
     for (auto item : doc->pathItems()) {
         scene = item->scene();
-        rect |= item->sceneBoundingRect();
+        rect |= sceneBoundingRect(item);
     }
     if (!scene) {
         qWarning() << "Empty document:" << fileName;
@@ -136,20 +154,22 @@ static bool renderScene(tikz::ui::Document * doc, const QString & fileName)
     const int right = std::ceil((rect.right() + s_border) * s_scale);
     const int bottom = std::floor((rect.top() - s_border) * s_scale);
     const int top = std::ceil((rect.bottom() + s_border) * s_scale);
-    const QSize size(right - left, top - bottom);
+    const QPointF origin(-left, top);
 
-    QImage image(size, QImage::Format_ARGB32_Premultiplied);
-    image.fill(Qt::white);
-    QPainter painter(&image);
-    painter.setRenderHint(QPainter::Antialiasing);
-    // the y axis of TikZ points upwards
-    painter.translate(0, size.height());
-    painter.scale(1, -1);
-    scene->render(&painter, QRectF(QPointF(0, 0), size),
-                  QRectF(left / s_scale, bottom / s_scale, size.width() / s_scale, size.height() / s_scale));
-    painter.end();
-
-    return saveCropped(image, QPointF(-left, top), fileName);
+    QQuickView view;
+    view.setInitialProperties({
+        {"scene", QVariant::fromValue<QObject *>(scene)},
+        {"origin", origin},
+        {"pixelsPerPoint", QPointF(s_scale, s_scale)}
+    });
+    view.setSource(QUrl("qrc:/qml/DrawingArea.qml"));
+    view.resize(right - left, top - bottom);
+    view.show();
+    if (!QTest::qWaitForWindowExposed(&view)) {
+        qWarning() << "The window is not visible:" << fileName;
+        return false;
+    }
+    return saveCropped(view.grabWindow(), origin, fileName);
 }
 
 /**
@@ -233,6 +253,9 @@ static bool hasProgram(const QString & program)
 
 void ShapeTest::initTestCase()
 {
+    // the images must not depend on the graphics card
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+
     // load ../data/properties.json, which is relative to the current folder
     QVERIFY(QDir::setCurrent(SHAPES_SOURCE_DIR "/../.."));
     QVERIFY(tikz::core::propertyManager().info("text").isValid());
@@ -371,8 +394,7 @@ void ShapeTest::testShapes()
             if (!hasProgram("latex") || !hasProgram("dvisvgm")) {
                 QSKIP("latex and dvisvgm are required for text");
             }
-            QCOMPARE(item->childItems().size(), 1);
-            QTRY_VERIFY_WITH_TIMEOUT(item->childItems().first()->boundingRect().width() > 1, 30000);
+            QTRY_VERIFY_WITH_TIMEOUT(item->textRect().width() > 1, 30000);
         }
     }
     QVERIFY(renderScene(doc.get(), build + ".png"));

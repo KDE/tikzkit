@@ -30,6 +30,7 @@
 #include <tikz/ui/PathItem.h>
 #include <tikz/ui/PathSelection.h>
 #include <tikz/ui/PropertyBrowser.h>
+#include <tikz/ui/Renderer.h>
 #include <tikz/ui/View.h>
 
 #include <QtTest/QTest>
@@ -38,13 +39,11 @@
 #include <QtEnumPropertyManager>
 #include <QtTreePropertyBrowser>
 #include <QAction>
-#include <QContextMenuEvent>
 #include <QDir>
 #include <QFileInfo>
-#include <QGraphicsScene>
-#include <QGraphicsView>
 #include <QMenu>
 #include <QPointer>
+#include <QQuickView>
 #include <QTemporaryDir>
 #include <QTreeWidget>
 
@@ -58,7 +57,7 @@ using namespace tikz::ui;
 // current document and view
 static std::unique_ptr<tikz::ui::Document> s_doc;
 static std::unique_ptr<tikz::ui::View> s_view;
-static QGraphicsView * s_renderer = nullptr;
+static Renderer * s_renderer = nullptr;
 // number of paths that are part of each new document
 static int s_pathCount = 0;
 
@@ -72,61 +71,51 @@ static QPointF pt(qreal x, qreal y)
 
 static QPoint toView(const QPointF & scenePos)
 {
-    return s_renderer->mapFromScene(scenePos);
+    return s_renderer->mapFromScene(scenePos).toPoint();
 }
 
 static void move(const QPointF & scenePos)
 {
-    QTest::mouseMove(s_renderer->viewport(), toView(scenePos));
+    QTest::mouseMove(s_renderer->quickView(), toView(scenePos));
 }
 
 static void click(const QPointF & scenePos)
 {
     move(scenePos);
-    QTest::mouseClick(s_renderer->viewport(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
+    QTest::mouseClick(s_renderer->quickView(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
 }
 
 static void doubleClick(const QPointF & scenePos)
 {
     // same events as from a real mouse, mouseDClick() only sends the third one
     click(scenePos);
-    QTest::mouseDClick(s_renderer->viewport(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
-    QTest::mouseRelease(s_renderer->viewport(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
+    QTest::mouseDClick(s_renderer->quickView(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
+    QTest::mouseRelease(s_renderer->quickView(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
 }
 
 static void press(const QPointF & scenePos)
 {
     move(scenePos);
-    QTest::mousePress(s_renderer->viewport(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
-}
-
-static void movePressed(const QPointF & scenePos)
-{
-    // mouseMove() does not know about pressed buttons
-    auto viewport = s_renderer->viewport();
-    const QPoint viewPos = toView(scenePos);
-    QMouseEvent event(QEvent::MouseMove, viewPos, viewport->mapToGlobal(viewPos),
-                      Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
-    QApplication::sendEvent(viewport, &event);
+    QTest::mousePress(s_renderer->quickView(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
 }
 
 static void release(const QPointF & scenePos)
 {
-    QTest::mouseRelease(s_renderer->viewport(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
+    QTest::mouseRelease(s_renderer->quickView(), Qt::LeftButton, Qt::NoModifier, toView(scenePos));
     QCoreApplication::processEvents();
 }
 
 static void drag(const QPointF & from, const QPointF & to)
 {
     press(from);
-    movePressed((from + to) / 2.0);
-    movePressed(to);
+    move((from + to) / 2.0);
+    move(to);
     release(to);
 }
 
 static void key(Qt::Key key)
 {
-    QTest::keyClick(s_renderer->viewport(), key);
+    QTest::keyClick(s_renderer->quickView(), key);
 }
 
 /**
@@ -134,9 +123,7 @@ static void key(Qt::Key key)
  */
 static bool triggerMenu(const QPointF & scenePos, const QString & name)
 {
-    const QPoint pos = toView(scenePos);
-    QContextMenuEvent event(QContextMenuEvent::Mouse, pos, s_renderer->viewport()->mapToGlobal(pos));
-    QApplication::sendEvent(s_renderer->viewport(), &event);
+    QTest::mouseClick(s_renderer->quickView(), Qt::RightButton, Qt::NoModifier, toView(scenePos));
 
     QPointer<QMenu> menu = s_renderer->findChild<QMenu *>("pathMenu");
     auto action = menu ? menu->findChild<QAction *>(name) : nullptr;
@@ -194,6 +181,9 @@ static int undoSteps()
 
 void PathEditTest::initTestCase()
 {
+    // do not depend on a graphics card
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+
     // load ../data/properties.json, which is relative to the current folder
     QVERIFY(QDir::setCurrent(QFileInfo(QFINDTESTDATA("PathEditTest.cpp")).absolutePath()));
     QVERIFY(propertyManager().info("text").isValid());
@@ -207,7 +197,7 @@ void PathEditTest::init()
 {
     s_doc.reset(Editor::instance()->createDocument(nullptr));
     s_view.reset(s_doc->createView(nullptr));
-    s_renderer = s_view->findChild<QGraphicsView *>();
+    s_renderer = s_view->findChild<Renderer *>();
     QVERIFY(s_renderer);
 
     s_pathCount = s_doc->pathItems().size();
@@ -274,13 +264,13 @@ void PathEditTest::testCancelMovePoint()
     click(pt(1, 0));
 
     press(pt(2, 0));
-    movePressed(pt(3, 1));
+    move(pt(3, 1));
     QCOMPARE(lastPath(), QString("(0cm, 0cm) -- (3cm, 1cm) -- (2cm, -2cm)"));
     key(Qt::Key_Escape);
     QCOMPARE(lastPath(), before);
 
     // nothing happens until the mouse button is released, the point stays active
-    movePressed(pt(4, 1));
+    move(pt(4, 1));
     key(Qt::Key_Escape);
     QCOMPARE(lastPath(), before);
     release(pt(4, 1));
@@ -307,11 +297,11 @@ void PathEditTest::testCancelCurve()
 
     // the line turns into a curve, and back
     press(pt(2, 0));
-    movePressed(pt(2, 1));
+    move(pt(2, 1));
     QVERIFY(lastPath().contains("bend left"));
     key(Qt::Key_Escape);
     QCOMPARE(lastPath(), before);
-    movePressed(pt(2, 2));
+    move(pt(2, 2));
     release(pt(2, 2));
     QCOMPARE(lastPath(), before);
     QCOMPARE(undoSteps(), steps);
@@ -321,7 +311,7 @@ void PathEditTest::testCancelCurve()
     const QString curve = lastPath();
     const auto control = s_doc->pathItems().last()->geometry().segments()[0].control1;
     press(control);
-    movePressed(pt(1, 2));
+    move(pt(1, 2));
     QVERIFY(lastPath() != curve);
     key(Qt::Key_Escape);
     release(pt(1, 2));

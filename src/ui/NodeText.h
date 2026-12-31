@@ -20,31 +20,39 @@
 #ifndef TIKZ_UI_NODE_TEXT_ITEM_H
 #define TIKZ_UI_NODE_TEXT_ITEM_H
 
-#include "tikzui_export.h"
 #include "DrawShape.h"
+#include "TexGenerator.h"
 
-#include <QGraphicsItem>
+#include <tikz/core/tikz.h>
 
-class QPainter;
+#include <QObject>
+#include <QRectF>
+#include <QString>
 
 namespace tikz {
 namespace ui {
 
 class NodeItem;
-class NodeTextPrivate;
 
-class NodeText : public QGraphicsItem
+/**
+ * The text of a node.
+ *
+ * The text is created by LaTeX in the background. As soon as it is available, the
+ * signal changed() of the tikz::core::Node is emitted.
+ */
+class NodeText : public QObject
 {
-    friend NodeTextPrivate;
-    public:
-        NodeText(NodeItem* node);
-        virtual ~NodeText();
+    Q_OBJECT
 
     public:
-        QRectF boundingRect() const override;
+        /**
+         * Constructor
+         */
+        explicit NodeText(NodeItem * node);
 
-        void paint(QPainter *painter, const QStyleOptionGraphicsItem * option, QWidget * widget = nullptr) override;
-
+        /**
+         * Returns the size of the text, centered at (0, 0).
+         */
         QRectF textRect() const;
 
         /**
@@ -52,8 +60,20 @@ class NodeText : public QGraphicsItem
          */
         DrawShapes shapes() const;
 
-     private:
-        NodeTextPrivate * const d;
+    private Q_SLOTS:
+        void updateImage();
+        void readSvgFile(const QString & file);
+
+    private:
+        NodeItem * m_node;
+        tex::TexGenerator m_texGenerator;
+
+        // the text and alignment of the current image
+        QString m_text;
+        tikz::TextAlignment m_textAlign = tikz::TextAlignment::AlignCenter;
+
+        QRectF m_textRect;
+        DrawShapes m_shapes;
 };
 
 }

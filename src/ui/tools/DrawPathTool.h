@@ -21,6 +21,7 @@
 #define TIKZ_UI_DRAW_PATH_TOOL_H
 
 #include "AbstractTool.h"
+#include "TikzItem.h"
 
 #include <tikz/core/PathSegment.h>
 
@@ -31,7 +32,7 @@ namespace ui {
 
 class AnchorManager;
 class DocumentPrivate;
-class PathPreviewItem;
+class Renderer;
 
 /**
  * Tool to draw a new path that consists of straight lines.
@@ -51,9 +52,9 @@ class DrawPathTool : public AbstractTool
 
     public:
         /**
-         * Constructor with graphics scene @p scene.
+         * Constructor with scene @p scene.
          */
-        DrawPathTool(DocumentPrivate * doc, QGraphicsScene * scene);
+        DrawPathTool(DocumentPrivate * doc, TikzScene * scene);
 
         /**
          * Virtual destructor.
@@ -65,10 +66,9 @@ class DrawPathTool : public AbstractTool
     //
     public:
         bool grabsEvents() const override;
-        void mouseMoveEvent(QGraphicsSceneMouseEvent * event) override;
-        void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
-        void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
-        void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event) override;
+        void mouseMoveEvent(MouseEvent * event) override;
+        void mousePressEvent(MouseEvent * event) override;
+        void mouseDoubleClickEvent(MouseEvent * event) override;
         void keyPressEvent(QKeyEvent * event) override;
 
     private:
@@ -91,12 +91,14 @@ class DrawPathTool : public AbstractTool
         /**
          * Returns true, if @p scenePos is close to the first point.
          */
-        bool isAtStart(const QPointF & scenePos, QGraphicsView * view) const;
+        bool isAtStart(const QPointF & scenePos, Renderer * view) const;
 
     private:
         DocumentPrivate * m_doc;
         AnchorManager * m_anchorManager;
-        std::unique_ptr<PathPreviewItem> m_preview;
+        // the path as it is drawn so far, and a circle at its start
+        std::unique_ptr<ShapeItem> m_preview;
+        std::unique_ptr<ShapeItem> m_startCircle;
 
         // points drawn so far
         std::vector<tikz::core::MetaPos> m_points;

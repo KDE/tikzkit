@@ -20,12 +20,17 @@
 #ifndef TIKZ_UI_RENDERER_H
 #define TIKZ_UI_RENDERER_H
 
-#include <QGraphicsView>
-
 #include "tikzui_export.h"
 
 #include <tikz/core/Value.h>
 #include <tikz/core/Pos.h>
+
+#include <QAbstractScrollArea>
+#include <QPointF>
+
+class QMouseEvent;
+class QQuickItem;
+class QQuickView;
 
 namespace tikz {
 namespace ui {
@@ -35,7 +40,14 @@ class Ruler;
 class Grid;
 class ZoomController;
 
-class Renderer : public QGraphicsView
+/**
+ * Shows the scene of a document with grid, rulers and scroll bars.
+ *
+ * Everything except for the scroll bars is drawn by a QQuickView, see View.qml. This
+ * class computes the position and the scale of the scene, and passes the mouse and key
+ * events of the QQuickView to the scene.
+ */
+class TIKZKITUI_EXPORT Renderer : public QAbstractScrollArea
 {
     Q_OBJECT
 
@@ -43,7 +55,7 @@ class Renderer : public QGraphicsView
         /**
          * Constructor.
          */
-        Renderer(DocumentPrivate * document = nullptr, QWidget * parent = nullptr);
+        explicit Renderer(DocumentPrivate * document, QWidget * parent = nullptr);
 
         /**
          * Destructor.
@@ -54,6 +66,11 @@ class Renderer : public QGraphicsView
          * Returns the associated tikz Document.
          */
         DocumentPrivate * document() const;
+
+        /**
+         * Returns the window that shows the scene.
+         */
+        QQuickView * quickView() const;
 
         /**
          * Snap @p value to the grid.
@@ -75,9 +92,35 @@ class Renderer : public QGraphicsView
          */
         ZoomController * zoomController() const;
 
+    //
+    // coordinates
+    //
+    public:
+        /**
+         * Returns the scale of the scene. For a zoom of 100 %, the drawing has its
+         * real size on the screen.
+         */
+        QPointF pixelsPerPoint() const;
+
+        /**
+         * Map @p scenePos to the coordinates of quickView().
+         */
+        QPointF mapFromScene(const QPointF & scenePos) const;
+
+        /**
+         * Map @p viewPos in coordinates of quickView() to the scene.
+         */
+        QPointF mapToScene(const QPointF & viewPos) const;
+
+        /**
+         * Scroll such that @p scenePos is in the center, if possible.
+         */
+        void centerOn(const QPointF & scenePos);
+
     public Q_SLOTS:
         /**
-         * Sets the zoom factor. 1.0 maps to 100%.
+         * Sets the zoom factor. 1.0 maps to 100%. If the mouse is above the view, the
+         * position below the mouse stays the same, otherwise the center.
          */
         void setZoom(qreal zoomFactor);
 
@@ -88,23 +131,53 @@ class Renderer : public QGraphicsView
         void mousePositionChanged(const tikz::Pos & pos);
 
     protected:
-        void mousePressEvent(QMouseEvent* event) override;
-        void mouseMoveEvent(QMouseEvent* event) override;
-        void mouseReleaseEvent(QMouseEvent* event) override;
-        void wheelEvent(QWheelEvent* event) override;
-        bool viewportEvent(QEvent * event) override;
-
-        void drawBackground(QPainter * painter, const QRectF & rect) override;
-        void drawForeground(QPainter * painter, const QRectF & rect) override;
+        bool eventFilter(QObject * watched, QEvent * event) override;
+        bool event(QEvent * event) override;
+        void keyPressEvent(QKeyEvent * event) override;
+        void resizeEvent(QResizeEvent * event) override;
+        void scrollContentsBy(int dx, int dy) override;
 
     private:
-        DocumentPrivate * m_doc = nullptr;
-        tikz::ui::Grid * m_grid = nullptr;
-        tikz::ui::Ruler * m_hRuler = nullptr;
-        tikz::ui::Ruler * m_vRuler = nullptr;
-        tikz::ui::ZoomController * m_zoomController = nullptr;
-        QPointF m_lastMousePos;
+        void mousePressed(QMouseEvent * event);
+        void mouseMoved(QMouseEvent * event);
+        void mouseReleased(QMouseEvent * event);
+        void showContextMenu(const QPointF & viewPos, const QPoint & globalPos);
+
+        /**
+         * Returns the visible part of the scene in the coordinates of quickView().
+         */
+        QRectF drawingRect() const;
+
+        /**
+         * Scroll such that @p scenePos is at the position @p viewPos.
+         */
+        void scrollTo(const QPointF & scenePos, const QPointF & viewPos);
+
+        /**
+         * Update everything after the size of the view or the scale changed.
+         */
+        void updateView();
+        void updateScrollBars();
+        void updateQuickItems();
+
+    private:
+        DocumentPrivate * m_doc;
+        QQuickView * m_quickView;
+        QQuickItem * m_drawingArea;
+        Grid * m_grid;
+        Ruler * m_hRuler;
+        Ruler * m_vRuler;
+        ZoomController * m_zoomController;
+
+        qreal m_zoom = 1.0;
+        // scene position in the center of the view
+        QPointF m_center;
+        // position of the mouse in quickView()
+        QPointF m_mousePos;
+        bool m_isMouseInside = false;
+        // scroll with the middle mouse button
         bool m_handTool = false;
+        QPointF m_handPos;
 };
 
 }

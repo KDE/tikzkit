@@ -23,23 +23,20 @@
 #include "tikzui_export.h"
 #include <QObject>
 
-class QGraphicsSceneMouseEvent;
 class QKeyEvent;
-class QGraphicsSceneEvent;
-class QGraphicsView;
-class QPointF;
-class QGraphicsScene;
 
 namespace tikz {
 namespace ui {
 
 class Document;
+class TikzScene;
+struct MouseEvent;
 
 /**
  * The AbstractTool provides an interface for arbitrary tools operating on the
- * graphics scene.
+ * scene.
  *
- * The graphics scene forwards all key and mouse events to this tool handler.
+ * The scene forwards all key and mouse events to this tool handler.
  * This way, child classes can show interactive tools to the user with which
  * e.g. new nodes or edges can be created etc.
  */
@@ -49,9 +46,9 @@ class TIKZKITUI_EXPORT AbstractTool : public QObject
 
     public:
         /**
-         * Constructor with graphics scene @p scene.
+         * Constructor with scene @p scene.
          */
-        AbstractTool(tikz::ui::Document * doc, QGraphicsScene * scene);
+        AbstractTool(tikz::ui::Document * doc, TikzScene * scene);
 
         /**
          * Virtual destructor.
@@ -59,9 +56,9 @@ class TIKZKITUI_EXPORT AbstractTool : public QObject
         virtual ~AbstractTool();
 
         /**
-         * Returns the graphics scene this tool works on.
+         * Returns the scene this tool works on.
          */
-        QGraphicsScene * scene() const;
+        TikzScene * scene() const;
 
         /**
          * Returns the Document this tool works on.
@@ -80,40 +77,28 @@ class TIKZKITUI_EXPORT AbstractTool : public QObject
     //
     public:
         /**
-         * This function is called whenever the mouse enters the graphics scene.
+         * This function is called whenever the mouse moves in the scene.
          * The default implementation does nothing.
          */
-        virtual void mouseEnteredScene();
-
-        /**
-         * This function is called whenever the mouse leaves the graphics scene.
-         * The default implementation does nothing.
-         */
-        virtual void mouseLeftScene();
-
-        /**
-         * This function is called whenever the mouse moves in the graphics
-         * scene.
-         */
-        virtual void mouseMoveEvent(QGraphicsSceneMouseEvent * event) = 0;
+        virtual void mouseMoveEvent(MouseEvent * event);
 
         /**
          * This function is called whenever a mouse button is pressed in the
-         * graphics scene.
+         * scene. The default implementation does nothing.
          */
-        virtual void mousePressEvent(QGraphicsSceneMouseEvent * event) = 0;
+        virtual void mousePressEvent(MouseEvent * event);
 
         /**
          * This function is called whenever a mouse button is released in the
-         * graphics scene.
+         * scene. The default implementation does nothing.
          */
-        virtual void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) = 0;
+        virtual void mouseReleaseEvent(MouseEvent * event);
 
         /**
          * This function is called whenever a mouse button is double clicked, if
          * the tool grabsEvents(). The default implementation does nothing.
          */
-        virtual void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event);
+        virtual void mouseDoubleClickEvent(MouseEvent * event);
 
         /**
          * This function is called whenever a key is pressed.
@@ -122,17 +107,11 @@ class TIKZKITUI_EXPORT AbstractTool : public QObject
          */
         virtual void keyPressEvent(QKeyEvent * event);
 
-    protected:
-        /**
-         * Returns the view that sent @p event, or null if there is none.
-         */
-        static QGraphicsView * viewForEvent(QGraphicsSceneEvent * event);
-
     private:
         // pointer to the Document
         tikz::ui::Document * m_document;
-        // pointer to graphics scene
-        QGraphicsScene * m_scene;
+        // pointer to the scene
+        TikzScene * m_scene;
 };
 
 }

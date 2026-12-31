@@ -52,7 +52,7 @@ add_test(NAME PathOperationsTest COMMAND PathOperationsTest)
 
 # Path editing test: mouse, keyboard, context menu and property browser
 add_executable(PathEditTest PathEditTest.cpp)
-target_link_libraries(PathEditTest Qt6::Core Qt6::Widgets Qt6::Test tikzkitcore tikzkitui qtpropertybrowser)
+target_link_libraries(PathEditTest Qt6::Core Qt6::Widgets Qt6::Quick Qt6::Test tikzkitcore tikzkitui qtpropertybrowser)
 target_include_directories(PathEditTest PRIVATE ${CMAKE_SOURCE_DIR}/src/qtpropertybrowser/src)
 add_test(NAME PathEditTest COMMAND PathEditTest)
 
@@ -64,7 +64,7 @@ add_test(NAME QuickShapesTest COMMAND QuickShapesTest)
 # TikzDocument test
 set(TikzDocumentSrc tikzdocumenttest.cpp)
 add_executable(TikzDocumentTest ${TikzDocumentSrc})
-target_link_libraries(TikzDocumentTest Qt6::Core Qt6::Test tikzkitcore tikzkitui)
+target_link_libraries(TikzDocumentTest Qt6::Core Qt6::Quick Qt6::Test tikzkitcore tikzkitui)
 target_include_directories(TikzDocumentTest PRIVATE ${CMAKE_SOURCE_DIR}/src/qtpropertybrowser/src)
 add_test(NAME TikzDocumentTest COMMAND TikzDocumentTest)
 
@@ -73,7 +73,7 @@ option(SHAPE_TEST_PDFLATEX "Create the TeX images in ShapeTest (slow)" ON)
 set(SHAPES_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/data/shapes)
 set(SHAPES_BUILD_DIR ${CMAKE_CURRENT_BINARY_DIR}/data/shapes)
 add_executable(ShapeTest ShapeTest.cpp ShapeParser.cpp ImageDiffer.cpp)
-target_link_libraries(ShapeTest Qt6::Core Qt6::Widgets Qt6::Test tikzkitcore tikzkitui)
+target_link_libraries(ShapeTest Qt6::Core Qt6::Widgets Qt6::Quick Qt6::Test tikzkitcore tikzkitui)
 target_compile_definitions(ShapeTest PRIVATE
     SHAPES_SOURCE_DIR="${SHAPES_SOURCE_DIR}"
     SHAPES_BUILD_DIR="${SHAPES_BUILD_DIR}"

@@ -23,19 +23,17 @@
 #include "MoveHandle.h"
 #include "NodeItem.h"
 #include "DocumentPrivate.h"
-#include "ViewPrivate.h"
 #include "Renderer.h"
+#include "TikzScene.h"
 
 #include <tikz/core/Style.h>
 #include <tikz/core/Transaction.h>
 #include <tikz/core/UndoSetProperty.h>
 
 #include <QApplication>
-#include <QGraphicsScene>
 #include <QKeyEvent>
 #include <QInputDialog>
 
-#include <QDebug>
 
 #include <cmath>
 
@@ -47,7 +45,7 @@ static void setProp(const tikz::core::Uid & entity, const QString & key, const Q
     entity.document()->addUndoItem(new tikz::core::UndoSetProperty(entity, key, value));
 }
 
-NodeTool::NodeTool(NodeItem * node, QGraphicsScene * scene)
+NodeTool::NodeTool(NodeItem * node, TikzScene * scene)
     : AbstractTool(node->document(), scene)
     , m_node(node)
     , m_transaction(nullptr)
@@ -55,25 +53,13 @@ NodeTool::NodeTool(NodeItem * node, QGraphicsScene * scene)
     // show all node handles
     createNodeHandles();
 
-    connect(m_node, SIGNAL(changed()), this, SLOT(updateHandlePositions()));
+    connect(m_node, &NodeItem::changed, this, &NodeTool::updateHandlePositions);
 }
 
 NodeTool::~NodeTool()
 {
     qDeleteAll(m_handles);
     m_handles.clear();
-}
-
-void NodeTool::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
-{
-}
-
-void NodeTool::mousePressEvent(QGraphicsSceneMouseEvent * event)
-{
-}
-
-void NodeTool::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
-{
 }
 
 void NodeTool::keyPressEvent(QKeyEvent * event)
@@ -85,7 +71,7 @@ void NodeTool::keyPressEvent(QKeyEvent * event)
         }
     }
 
-    if (event->key() == Qt::Key_Delete) {
+    if (event->key() == Qt::Key_Delete && !document()->transactionRunning()) {
         document()->deleteNodeItem(m_node);
     }
 
@@ -100,10 +86,6 @@ void NodeTool::keyPressEvent(QKeyEvent * event)
 
 void NodeTool::createNodeHandles()
 {
-    // on hide, just delte all handles
-    qDeleteAll(m_handles);
-    m_handles.clear();
-
     // create and show handles
     m_handles.append(new ResizeHandle(Handle::TopLeftCorner));
     m_handles.append(new ResizeHandle(Handle::TopRightCorner));
@@ -123,13 +105,9 @@ void NodeTool::createNodeHandles()
     // show and connect to get handle movements
     for (Handle * handle: std::as_const(m_handles)) {
         scene()->addItem(handle);
-        handle->show();
-        connect(handle, SIGNAL(positionChanged(tikz::ui::Handle *, const QPointF &, QGraphicsView *)),
-                this, SLOT(handleMoved(tikz::ui::Handle *, const QPointF &, QGraphicsView *)));
-        connect(handle, SIGNAL(mousePressed(tikz::ui::Handle *, const QPointF &, QGraphicsView *)),
-                this, SLOT(handleMousePressed(tikz::ui::Handle *, const QPointF &, QGraphicsView *)));
-        connect(handle, SIGNAL(mouseReleased(tikz::ui::Handle *, const QPointF &, QGraphicsView *)),
-                this, SLOT(handleMouseReleased(tikz::ui::Handle *, const QPointF &, QGraphicsView *)));
+        connect(handle, &Handle::positionChanged, this, &NodeTool::handleMoved);
+        connect(handle, &Handle::mousePressed, this, &NodeTool::handleMousePressed);
+        connect(handle, &Handle::mouseReleased, this, &NodeTool::handleMouseReleased);
     }
 }
 
@@ -137,7 +115,7 @@ void NodeTool::updateHandlePositions()
 {
     for (Handle * handle : std::as_const(m_handles)) {
         handle->setPos(handlePos(handle->handlePos()));
-        handle->setRotation(-m_node->style()->rotation());
+        handle->setRotation(m_node->style()->rotation());
     }
 }
 
@@ -167,13 +145,12 @@ QPointF NodeTool::handlePos(Handle::Position pos)
     return c + t.map(p);
 }
 
-void NodeTool::handleMoved(Handle * handle, const QPointF & scenePos, QGraphicsView * view)
+void NodeTool::handleMoved(Handle * handle, const QPointF & scenePos, Renderer * view)
 {
     if (!m_transaction || ! m_transaction->isRunning()) {
         return;
     }
 
-    auto tikzView = qobject_cast<Renderer *>(view);
 
     // later: preferred unit
     const tikz::Unit unit = tikz::Unit::Centimeter;
@@ -184,7 +161,7 @@ void NodeTool::handleMoved(Handle * handle, const QPointF & scenePos, QGraphicsV
     if (handle->handleType() == Handle::RotateHandle) {
         const QPointF delta = m_node->node()->pos() - tikz::Pos(scenePos);
         const qreal rad = atan2(-delta.y(), -delta.x());
-        const qreal deg = tikzView->snapAngle(rad * 180 / M_PI + 90);
+        const qreal deg = view->snapAngle(rad * 180 / M_PI + 90);
         setProp(m_node->style()->uid(), "rotation", deg);
         return;
     }
@@ -194,7 +171,7 @@ void NodeTool::handleMoved(Handle * handle, const QPointF & scenePos, QGraphicsV
     //
     if (handle->handlePos() == Handle::Center) {
         tikz::Pos p = tikz::Pos(scenePos).convertTo(unit);
-        p = tikzView->snapPos(p);
+        p = view->snapPos(p);
         m_node->node()->setPos(p);
         return;
     }
@@ -221,8 +198,8 @@ void NodeTool::handleMoved(Handle * handle, const QPointF & scenePos, QGraphicsV
             h = delta.y();
 
             // snap to raster
-            w = tikzView->snapValue(w);
-            h = tikzView->snapValue(h);
+            w = view->snapValue(w);
+            h = view->snapValue(h);
 
             break;
         }
@@ -230,14 +207,14 @@ void NodeTool::handleMoved(Handle * handle, const QPointF & scenePos, QGraphicsV
         case Handle::BottomBorder: {
             h = delta.y();
             // snap to raster
-            h = tikzView->snapValue(h);
+            h = view->snapValue(h);
             break;
         }
         case Handle::LeftBorder:
         case Handle::RightBorder: {
             w = delta.x();
             // snap to raster
-            w = tikzView->snapValue(w);
+            w = view->snapValue(w);
             break;
         }
         case Handle::Center: Q_ASSERT(false);
@@ -253,9 +230,10 @@ void NodeTool::handleMoved(Handle * handle, const QPointF & scenePos, QGraphicsV
     if (h != oldH) setProp(m_node->style()->uid(), "minimumHeight", h);
 }
 
-void NodeTool::handleMousePressed(Handle * handle, const QPointF & scenePos, QGraphicsView * view)
+void NodeTool::handleMousePressed(Handle * handle, const QPointF & scenePos, Renderer * view)
 {
-    qDebug() << "mouse handle pressed " << scenePos;
+    Q_UNUSED(scenePos)
+    Q_UNUSED(view)
 
     QString action;
     switch (handle->handleType()) {
@@ -268,9 +246,11 @@ void NodeTool::handleMousePressed(Handle * handle, const QPointF & scenePos, QGr
     m_transaction.reset(new tikz::core::Transaction(document(), action));
 }
 
-void NodeTool::handleMouseReleased(Handle * handle, const QPointF & scenePos, QGraphicsView * view)
+void NodeTool::handleMouseReleased(Handle * handle, const QPointF & scenePos, Renderer * view)
 {
-    qDebug() << "mouse handle released" << scenePos;
+    Q_UNUSED(handle)
+    Q_UNUSED(scenePos)
+    Q_UNUSED(view)
 
     m_transaction.reset();
 }

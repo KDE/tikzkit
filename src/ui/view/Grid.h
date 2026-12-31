@@ -20,10 +20,8 @@
 #ifndef TIKZ_UI_GRID_H
 #define TIKZ_UI_GRID_H
 
-#include <QObject>
-#include <QVarLengthArray>
-#include <QRectF>
-#include <QLineF>
+#include <QQuickPaintedItem>
+#include <QPointF>
 
 #include <tikz/core/Value.h>
 #include <tikz/core/Pos.h>
@@ -36,24 +34,22 @@ namespace ui {
 class GridPrivate;
 
 /**
- * A Grid for a QGraphicsView.
+ * The grid in the background of the Renderer.
  *
- * The grid is painted in the background and consists of major and minor lines.
+ * The grid consists of major and minor lines.
  * Major lines are drawn at each full unit (e.g. 0cm, 1cm, 2cm, etc.).
  * Minor lines are drawn between the major lines as an additional help.
- * The amout of the minor lines varies depending on the zoom of the QGraphicsView.
+ * The amout of the minor lines varies depending on the zoom.
  */
-class Grid : public QObject
+class Grid : public QQuickPaintedItem
 {
     Q_OBJECT
-    Q_PROPERTY(Unit unit READ unit WRITE setUnit)
-    Q_PROPERTY(qreal zoom READ zoom WRITE setZoom)
 
 public:
     /**
-     * Constructor with required @p view.
+     * Constructor.
      */
-    explicit Grid(QObject * parent = nullptr);
+    explicit Grid(QQuickItem * parent = nullptr);
 
     /**
      * Destructor.
@@ -63,7 +59,7 @@ public:
     /**
      * Draw the grid using the painter @p p.
      */
-    void draw(QPainter * p, const QRectF & rect);
+    void paint(QPainter * p) override;
 
     /**
      * Returns this Grid's unit.
@@ -79,12 +75,22 @@ public Q_SLOTS:
     /**
      * Set the unit of this Grid to @p unit.
      */
-    void setUnit(tikz::Unit unit) noexcept;
+    void setUnit(tikz::Unit unit);
 
     /**
      * Set this Grid's zoom factor to @p zoomFactor.
      */
-    void setZoom(qreal zoomFactor) noexcept;
+    void setZoom(qreal zoomFactor);
+
+    /**
+     * Set the position of the scene coordinate (0, 0) in this item.
+     */
+    void setOrigin(const QPointF & origin);
+
+    /**
+     * Set the scale of the scene, see Renderer::pixelsPerPoint().
+     */
+    void setPixelsPerPoint(const QPointF & pixelsPerPoint);
 
 public:
     /**

@@ -19,21 +19,14 @@
 
 #include "PathHandle.h"
 
-#include <QPainter>
-
 namespace tikz {
 namespace ui {
 
 PathHandle::PathHandle(Role role, int index)
-    : Handle(Handle::MoveHandle, Handle::UserPos)
+    // points of the path are more important than control points
+    : Handle(Handle::MoveHandle, Handle::UserPos, role == Point ? 11.0 : 10.0)
     , m_role(role)
     , m_index(index)
-{
-    // points of the path are more important than control points
-    setZValue(role == Point ? 11.0 : 10.0);
-}
-
-PathHandle::~PathHandle()
 {
 }
 
@@ -51,27 +44,14 @@ void PathHandle::setCurrent(bool current)
 {
     if (m_current != current) {
         m_current = current;
-        update();
+        updateShapes();
     }
 }
 
-void PathHandle::paint(QPainter * painter, const QStyleOptionGraphicsItem * option, QWidget * widget)
+DrawShapes PathHandle::createShapes() const
 {
-    Q_UNUSED(widget);
-    Q_UNUSED(option);
-
-    painter->save();
-    painter->setRenderHints(QPainter::Antialiasing);
-
-    painter->setPen(Qt::black);
-    painter->setBrush(isHovered() ? Qt::yellow : m_current ? QColor(255, 128, 0) : Qt::green);
-    if (m_role == Point) {
-        painter->drawRect(rect());
-    } else {
-        painter->drawEllipse(rect());
-    }
-
-    painter->restore();
+    const QColor color = m_current ? QColor(255, 128, 0) : QColor(Qt::green);
+    return {m_role == Point ? rectangle(color) : circle(color)};
 }
 
 }

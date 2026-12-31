@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QLineEdit>
+#include <QQuickWindow>
 #include <QToolTip>
 #include <QTreeWidget>
 #include <QtTreePropertyBrowser>
@@ -25,6 +26,9 @@ QTEST_MAIN(TikzDocumentTest)
 
 void TikzDocumentTest::initTestCase()
 {
+    // do not depend on a graphics card
+    QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+
     // ../data/properties.json is loaded relative to the current directory
     QVERIFY(QDir::setCurrent(QFileInfo(QFINDTESTDATA("tikzdocumenttest.cpp")).absolutePath()));
 }

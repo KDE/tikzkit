@@ -46,9 +46,9 @@ class NodeTool : public AbstractTool
 
     public:
         /**
-         * Constructor with graphics scene @p scene.
+         * Constructor with scene @p scene.
          */
-        NodeTool(NodeItem * node, QGraphicsScene * scene);
+        NodeTool(NodeItem * node, TikzScene * scene);
 
         /**
          * Virtual destructor.
@@ -59,24 +59,6 @@ class NodeTool : public AbstractTool
     // sub classes: reimplement as needed
     //
     public:
-        /**
-         * This function is called whenever the mouse moves in the graphics
-         * scene.
-         */
-        void mouseMoveEvent(QGraphicsSceneMouseEvent * event) override;
-
-        /**
-         * This function is called whenever a mouse button is pressed in the
-         * graphics scene.
-         */
-        void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
-
-        /**
-         * This function is called whenever a mouse button is released in the
-         * graphics scene.
-         */
-        void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
-
         /**
          * Reimplemented to cache key events
          */
@@ -104,17 +86,17 @@ class NodeTool : public AbstractTool
          * @param scenePos the mouse move position in scene coordinates
          * @param view the view that generated this event
          */
-        void handleMoved(tikz::ui::Handle * handle, const QPointF & scenePos, QGraphicsView * view);
+        void handleMoved(tikz::ui::Handle * handle, const QPointF & scenePos, Renderer * view);
 
         /**
          * This slot is called whenever a handle was pressed with the mouse.
          */
-        void handleMousePressed(tikz::ui::Handle * handle, const QPointF & scenePos, QGraphicsView * view);
+        void handleMousePressed(tikz::ui::Handle * handle, const QPointF & scenePos, Renderer * view);
 
         /**
          * This slot is called whenever a handle was released with the mouse.
          */
-        void handleMouseReleased(tikz::ui::Handle * handle, const QPointF & scenePos, QGraphicsView * view);
+        void handleMouseReleased(tikz::ui::Handle * handle, const QPointF & scenePos, Renderer * view);
 
     protected:
         /**

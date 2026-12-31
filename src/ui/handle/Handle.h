@@ -20,16 +20,17 @@
 #ifndef TIKZ_UI_HANDLE_H
 #define TIKZ_UI_HANDLE_H
 
-#include <tikz/core/tikz.h>
-
 #include "TikzItem.h"
-
-class QPainter;
-class QGraphicsView;
 
 namespace tikz {
 namespace ui {
 
+class Renderer;
+
+/**
+ * Handles are small rectangles or circles to modify an item with the mouse. Their size
+ * does not depend on the zoom.
+ */
 class Handle : public TikzItem
 {
     Q_OBJECT
@@ -62,19 +63,9 @@ class Handle : public TikzItem
 
     public:
         /**
-         * Constructor.
+         * Constructor. By default, handles are above paths and nodes.
          */
-        Handle(Type type = ResizeHandle, Position position = Position::UserPos);
-
-        /**
-         * Destructor
-         */
-        virtual ~Handle();
-
-        /**
-         * Reimplment to return a proper UserType + 5.
-         */
-        int type() const override;
+        Handle(Type type, Position position, qreal zValue = 10.0);
 
         /**
          * Get the handle position.
@@ -86,119 +77,54 @@ class Handle : public TikzItem
          */
         Type handleType() const;
 
-    //
-    // geometry
-    //
-    public:
-        /**
-         * Returns the rect in local coordinates
-         */
-        QRectF rect() const;
-
-    public Q_SLOTS:
-        /**
-         * Sets this Handle's rect to @p rect
-         */
-        void setRect(const QRectF & rect);
+        // the owner of the handle moves it
+        using TikzItem::setPos;
+        using TikzItem::setRotation;
 
     //
-    // active flag
+    // signals
     //
-    public:
-        /**
-         * Check whether the handle is set active or not.
-         *
-         * The handle is active either when the mouse is pressed, or if you
-         * manually call activate().
-         *
-         * Depending on isActive(), handles can change the appearance.
-         *
-         * @see activate(), deactivate()
-         */
-        bool isActive() const;
-
-    public Q_SLOTS:
-        /**
-         * Activates this item.
-         *
-         * @see isActive()
-         */
-        void activate();
-
-        /**
-         * Deactivates this item.
-         *
-         * @see isActive()
-         */
-        void deactivate();
-
     Q_SIGNALS:
         /**
-         * This signal is emitted whenever the position of this handle
-         * changed through user interaction.
-         * @param handle the handle object that sent this signal
-         * @param pos position in scene coordinates
-         * @param view the view the user interacted with
+         * This signal is emitted while dragging the handle. The mouse is at @p pos in
+         * scene coordinates of @p view.
          */
-        void positionChanged(tikz::ui::Handle * handle, const QPointF & pos, QGraphicsView * view);
+        void positionChanged(tikz::ui::Handle * handle, const QPointF & pos, tikz::ui::Renderer * view);
 
         /**
-         * This signal is emitted whenever the mouse is pressed on the handle.
-         * @param handle the handle object that sent this signal
-         * @param pos position in scene coordinates
-         * @param view the view the user interacted with
+         * This signal is emitted when the mouse button is pressed on the handle.
          */
-        void mousePressed(tikz::ui::Handle * handle, const QPointF & pos, QGraphicsView * view);
+        void mousePressed(tikz::ui::Handle * handle, const QPointF & pos, tikz::ui::Renderer * view);
 
         /**
-         * This signal is emitted whenever the mouse is released on the handle.
-         * @param handle the handle object that sent this signal
-         * @param pos position in scene coordinates
-         * @param view the view the user interacted with
+         * This signal is emitted when the mouse button is released again.
          */
-        void mouseReleased(tikz::ui::Handle * handle, const QPointF & pos, QGraphicsView * view);
+        void mouseReleased(tikz::ui::Handle * handle, const QPointF & pos, tikz::ui::Renderer * view);
 
     //
-    // reimplemented from QGraphicsItem
+    // reimplemented from TikzItem
     //
     public:
-        /**
-         * Paint this item.
-         */
-        void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget = nullptr) override;
+        bool hasFixedSize() const override;
+        bool contains(const QPointF & point) const override;
+        void mousePressEvent(MouseEvent * event) override;
+        void mouseMoveEvent(MouseEvent * event) override;
+        void mouseReleaseEvent(MouseEvent * event) override;
 
-        /**
-         * Returns the bounding rect of this item.
-         */
-        QRectF boundingRect() const override;
-
-    //
-    // protected overrides
-    //
     protected:
         /**
-         * Reimplement to emit signal mousePressed()
+         * Returns a shape filled with @p color. If the mouse is above the handle, the
+         * color is always yellow.
          */
-        void mouseMoveEvent(QGraphicsSceneMouseEvent * event) override;
+        DrawShape rectangle(const QColor & color) const;
+        DrawShape circle(const QColor & color) const;
 
-        /**
-         * Reimplement to emit signal positionChanged()
-         */
-        void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
-
-        /**
-         * Reimplement to emit signal mouseReleased()
-         */
-        void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
-
-    //
-    // private data
-    //
     private:
-        Type m_type;
-        Position m_position;
-        QRectF m_handleRect;
-        bool m_active = false;
+        DrawShape handleShape(const QPainterPath & path, const QColor & color) const;
+
+    private:
+        const Type m_type;
+        const Position m_position;
 };
 
 }

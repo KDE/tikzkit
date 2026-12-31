@@ -29,7 +29,7 @@ class DocumentPrivate;
 class TikzScene;
 
 /**
- * Depending on the selected items in the graphics scene, the ProxyTool
+ * Depending on the selected items in the scene, the ProxyTool
  * redirects all events to the correct tool. For instance, if a NodeItem
  * is selected, all events are redirected to the NodeTool. If the edit mode is
  * TikzEditMode::ModePlaceEdge, the tool always is the DrawPathTool.
@@ -40,7 +40,7 @@ class ProxyTool : public AbstractTool
 
     public:
         /**
-         * Constructor with graphics scene @p scene.
+         * Constructor with scene @p scene.
          */
         ProxyTool(DocumentPrivate * doc, TikzScene * scene);
 
@@ -61,37 +61,24 @@ class ProxyTool : public AbstractTool
         /**
          * This function is called whenever a mouse button is double clicked.
          */
-        void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event) override;
+        void mouseDoubleClickEvent(MouseEvent * event) override;
 
         /**
-         * This function is called whenever the mouse enters the graphics scene.
-         * The default implementation does nothing.
+         * This function is called whenever the mouse moves in the scene.
          */
-        void mouseEnteredScene() override;
-
-        /**
-         * This function is called whenever the mouse leaves the graphics scene.
-         * The default implementation does nothing.
-         */
-        void mouseLeftScene() override;
-
-        /**
-         * This function is called whenever the mouse moves in the graphics
-         * scene.
-         */
-        void mouseMoveEvent(QGraphicsSceneMouseEvent * event) override;
+        void mouseMoveEvent(MouseEvent * event) override;
 
         /**
          * This function is called whenever a mouse button is pressed in the
-         * graphics scene.
+         * scene.
          */
-        void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
+        void mousePressEvent(MouseEvent * event) override;
 
         /**
          * This function is called whenever a mouse button is released in the
-         * graphics scene.
+         * scene.
          */
-        void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
+        void mouseReleaseEvent(MouseEvent * event) override;
 
         /**
          * This function is called whenever a key is pressed.
@@ -115,7 +102,6 @@ class ProxyTool : public AbstractTool
         // all events are redirected to this tool
         AbstractTool * m_tool;
         DocumentPrivate * m_doc;
-        TikzScene * m_tikzScene;
 };
 
 }

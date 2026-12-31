@@ -22,7 +22,6 @@
 
 #include <QPointer>
 #include <QPainter>
-#include <QGraphicsView>
 #include <QProcess>
 #include <QTemporaryFile>
 #include <QFileInfo>

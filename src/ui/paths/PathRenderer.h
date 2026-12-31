@@ -37,7 +37,7 @@ namespace ui {
 /**
  * Returns how to draw a path with its style: filled area, line and arrow tips.
  *
- * Similar to PathGeometry, this class does not know the graphics scene.
+ * Similar to PathGeometry, this class does not know the scene.
  */
 class PathRenderer
 {

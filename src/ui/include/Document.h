@@ -25,7 +25,6 @@
 
 #include <tikz/core/Document.h>
 
-class QGraphicsView;
 
 namespace tikz {
 namespace ui {

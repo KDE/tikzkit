@@ -20,76 +20,65 @@
 #ifndef TIKZ_UI_RULER_H
 #define TIKZ_UI_RULER_H
 
-#include "tikzui_export.h"
-
-#include <tikz/core/Value.h>
 #include <tikz/core/tikz.h>
 
-#include <QWidget>
-#include <QMouseEvent>
-#include <QPainter>
+#include <QQuickPaintedItem>
 
 namespace tikz {
 namespace ui {
 
-class TIKZKITUI_EXPORT Ruler : public QWidget
+/**
+ * Ruler of the Renderer at the top or at the left. Marks the position of the mouse.
+ */
+class Ruler : public QQuickPaintedItem
 {
     Q_OBJECT
-    Q_PROPERTY(qreal origin READ origin WRITE setOrigin)
-    Q_PROPERTY(tikz::Unit unit READ unit WRITE setUnit)
-    Q_PROPERTY(qreal zoom READ zoom WRITE setZoom)
+    Q_PROPERTY(Qt::Orientation orientation MEMBER m_orientation)
 
 public:
-    Ruler(Qt::Orientation orientation, QWidget* parent = nullptr);
+    /**
+     * Constructor.
+     */
+    explicit Ruler(QQuickItem * parent = nullptr);
 
-    QSize minimumSizeHint() const override;
-
-    Qt::Orientation orientation() const;
-
-    qreal origin() const;
-
-    tikz::Unit unit() const;
-
-    qreal zoom() const;
+    /**
+     * Draw the ruler.
+     */
+    void paint(QPainter * painter) override;
 
 public Q_SLOTS:
-
+    /**
+     * Set the position of the scene coordinate 0 in pixels.
+     */
     void setOrigin(qreal origin);
 
+    /**
+     * Set the unit of the numbers.
+     */
     void setUnit(tikz::Unit unit);
 
-    void setZoom(qreal zoom);
-
-    void setMousePos(const QPoint & cursorPos);
-
-protected:
     /**
-     * Reimplement to update mouse position.
+     * Set the scale of the scene, see Renderer::pixelsPerPoint().
      */
-    void mouseMoveEvent(QMouseEvent* event) override;
+    void setPixelsPerPoint(qreal pixelsPerPoint);
 
     /**
-     * Implement painting of the ruler.
+     * Set the position of the mouse in pixels.
      */
-    void paintEvent(QPaintEvent* event) override;
+    void setMousePos(qreal mousePos);
 
 private:
     /**
      * Draw indicator for the current mouse position.
      */
-    void drawMouseTick(QPainter* painter);
-
-    /**
-     * Returns physical dpi depending on the orientation.
-     */
-    qreal physicalDpi() const;
+    void drawMouseTick(QPainter * painter);
 
 private:
-    Qt::Orientation m_orientation;
-    qreal m_origin;
-    tikz::Unit m_unit;
-    qreal m_zoom;
-    QPoint m_mousePos;
+    Qt::Orientation m_orientation = Qt::Horizontal;
+    qreal m_origin = 0.0;
+    tikz::Unit m_unit = tikz::Unit::Centimeter;
+    qreal m_pixelsPerPoint = 1.0;
+    qreal m_mousePos = 0.0;
 };
 
 }

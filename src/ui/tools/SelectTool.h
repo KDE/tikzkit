@@ -35,9 +35,9 @@ class SelectTool : public AbstractTool
 
     public:
         /**
-         * Constructor with graphics scene @p scene.
+         * Constructor with scene @p scene.
          */
-        SelectTool(tikz::ui::Document * doc, QGraphicsScene * scene);
+        SelectTool(tikz::ui::Document * doc, TikzScene * scene);
 
         /**
          * Virtual destructor.
@@ -48,24 +48,6 @@ class SelectTool : public AbstractTool
     // sub classes: reimplement as needed
     //
     public:
-        /**
-         * This function is called whenever the mouse moves in the graphics
-         * scene.
-         */
-        void mouseMoveEvent(QGraphicsSceneMouseEvent * event) override;
-
-        /**
-         * This function is called whenever a mouse button is pressed in the
-         * graphics scene.
-         */
-        void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
-
-        /**
-         * This function is called whenever a mouse button is released in the
-         * graphics scene.
-         */
-        void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
-
         /**
          * This function is called whenever a key is pressed.
          */

@@ -20,18 +20,13 @@
 #include "PathItem.h"
 
 #include "DocumentPrivate.h"
-#include "NodeItem.h"
+#include "MouseEvent.h"
 #include "PathRenderer.h"
 #include "PathSelection.h"
+#include "TikzScene.h"
 
-#include <tikz/core/Node.h>
 #include <tikz/core/Path.h>
 #include <tikz/core/Style.h>
-
-#include <QGraphicsScene>
-#include <QGraphicsSceneContextMenuEvent>
-#include <QGraphicsSceneMouseEvent>
-#include <QPainter>
 
 namespace tikz {
 namespace ui {
@@ -65,17 +60,11 @@ class PathPrivate
         }
 };
 
-PathItem::PathItem(tikz::core::Path * path, QGraphicsItem * parent)
-    : TikzItem(parent)
+PathItem::PathItem(tikz::core::Path * path)
+    : TikzItem()
     , d(new PathPrivate())
 {
     d->path = path;
-
-    // setPos needed?
-    setPos(0, 0);
-
-    setFlag(QGraphicsItem::ItemIsSelectable, true);
-    setCacheMode(QGraphicsItem::DeviceCoordinateCache);
 
     // forward changed() signal
     connect(d->path, SIGNAL(changed()), this, SLOT(slotUpdate()));
@@ -91,11 +80,6 @@ DocumentPrivate * PathItem::document() const
 {
     Q_ASSERT(qobject_cast<DocumentPrivate*>(d->path->document()) != nullptr);
     return qobject_cast<DocumentPrivate*>(d->path->document());
-}
-
-int PathItem::type() const
-{
-    return UserType + 3;
 }
 
 tikz::core::Path * PathItem::path() const
@@ -121,97 +105,72 @@ const PathGeometry & PathItem::geometry() const
 
 void PathItem::slotUpdate()
 {
-    // propagate change in geometry
-    prepareGeometryChange();
-
-    // mark as dirty
     d->dirty = true;
-
-    // absolutely necessary to request repaint
-    update();
+    updateShapes();
 }
 
-void PathItem::paint(QPainter * painter, const QStyleOptionGraphicsItem * option, QWidget * widget)
+DrawShapes PathItem::createShapes() const
 {
-    Q_UNUSED(widget);
-    Q_UNUSED(option);
-
     d->updateCache(document());
 
+    DrawShapes shapes;
     if (isHovered()) {
-        painter->save();
-        painter->setRenderHints(QPainter::Antialiasing);
-        QPen p(Qt::darkBlue);
-        p.setWidth(0);
-        painter->setPen(p);
-        painter->drawPath(d->hoverPath);
-        painter->fillPath(d->hoverPath, QColor(148, 202, 239));
-        painter->restore();
-    }
+        DrawShape line;
+        line.path = d->hoverPath;
+        line.strokeColor = Qt::darkBlue;
+        line.cosmetic = true;
 
-    paintShapes(painter, d->renderer.shapes());
+        DrawShape area;
+        area.path = d->hoverPath;
+        area.fillColor = QColor(148, 202, 239);
+        shapes = {line, area};
+    }
+    return shapes + d->renderer.shapes();
 }
 
-void PathItem::mousePressEvent(QGraphicsSceneMouseEvent * event)
+bool PathItem::isSelectable() const
 {
-    // first select this path
-    TikzItem::mousePressEvent(event);
-
-    if (event->button() == Qt::LeftButton && isSelected()) {
-        document()->pathSelection()->setActiveSegment(geometry().segmentAt(event->scenePos()));
-    }
-}
-
-void PathItem::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
-{
-    TikzItem::mouseDoubleClickEvent(event);
-
-    // no path is active, if several items are selected
-    PathSelection * selection = document()->pathSelection();
-    if (event->button() == Qt::LeftButton && selection->path() == path()) {
-        selection->setActiveSegment(geometry().segmentAt(event->scenePos()));
-        selection->insertPoint(event->scenePos());
-        event->accept();
-    }
-}
-
-void PathItem::contextMenuEvent(QGraphicsSceneContextMenuEvent * event)
-{
-    if (!isSelected() || scene()->selectedItems().size() != 1) {
-        scene()->clearSelection();
-        setSelected(true);
-    }
-
-    PathSelection * selection = document()->pathSelection();
-    const int segment = geometry().segmentAt(event->scenePos());
-    if (selection->activeSegment() != segment) {
-        selection->setActiveSegment(segment);
-    }
-
-    Q_EMIT contextMenuRequested(event);
-    event->accept();
-}
-
-QRectF PathItem::boundingRect() const
-{
-    d->updateCache(document());
-
-    return d->hoverPath.boundingRect().adjusted(-0.05, -0.05, 0.05, 0.05);
-}
-
-QPainterPath PathItem::shape() const
-{
-    d->updateCache(document());
-
-    return d->shapePath;
+    return true;
 }
 
 bool PathItem::contains(const QPointF & point) const
 {
     d->updateCache(document());
+    return d->shapePath.contains(point);
+}
 
-    return d->hoverPath.contains(point)
-        || (d->renderer.isFilled() && d->renderer.geometry().path().contains(point));
+void PathItem::mousePressEvent(MouseEvent * event)
+{
+    // first select this path
+    TikzItem::mousePressEvent(event);
+
+    if (isSelected()) {
+        document()->pathSelection()->setActiveSegment(geometry().segmentAt(event->scenePos));
+    }
+}
+
+void PathItem::mouseDoubleClickEvent(MouseEvent * event)
+{
+    TikzItem::mouseDoubleClickEvent(event);
+
+    // no path is active, if several items are selected
+    PathSelection * selection = document()->pathSelection();
+    if (selection->path() == path()) {
+        selection->setActiveSegment(geometry().segmentAt(event->scenePos));
+        selection->insertPoint(event->scenePos);
+    }
+}
+
+void PathItem::contextMenuEvent(MouseEvent * event)
+{
+    scene()->setSelectedItems({this});
+
+    PathSelection * selection = document()->pathSelection();
+    const int segment = geometry().segmentAt(event->scenePos);
+    if (selection->activeSegment() != segment) {
+        selection->setActiveSegment(segment);
+    }
+    Q_EMIT contextMenuRequested(event);
 }
 
 }

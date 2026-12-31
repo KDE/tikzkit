@@ -18,20 +18,17 @@
  */
 
 #include "AnchorManager.h"
-#include <NodeItem.h>
-#include <AnchorHandle.h>
-
-#include <QDebug>
-#include <QGraphicsScene>
-#include <QGraphicsView>
+#include "AnchorHandle.h"
 
 #include "DocumentPrivate.h"
+#include "NodeItem.h"
 #include "Renderer.h"
+#include "TikzScene.h"
 
 namespace tikz {
 namespace ui {
 
-AnchorManager::AnchorManager(QGraphicsScene * scene, tikz::ui::DocumentPrivate * doc, QObject * parent)
+AnchorManager::AnchorManager(TikzScene * scene, tikz::ui::DocumentPrivate * doc, QObject * parent)
     : QObject(parent)
     , m_doc(doc)
     , m_scene(scene)
@@ -43,7 +40,7 @@ AnchorManager::~AnchorManager()
     clear();
 }
 
-QGraphicsScene * AnchorManager::scene() const
+TikzScene * AnchorManager::scene() const
 {
     return m_scene;
 }
@@ -63,37 +60,6 @@ void AnchorManager::clear()
     // clear all lists
     m_nodes.clear();
     m_handleMap.clear();
-}
-
-void AnchorManager::hideAnchors()
-{
-    for (NodeItem * node : std::as_const(m_nodes)) {
-        Q_ASSERT(m_handleMap.contains(node));
-        for (AnchorHandle * handle : std::as_const(m_handleMap[node])) {
-            handle->hide();
-        }
-    }
-}
-
-void AnchorManager::showAnchors()
-{
-    for (NodeItem * node : std::as_const(m_nodes)) {
-        Q_ASSERT(m_handleMap.contains(node));
-        for (AnchorHandle * handle : std::as_const(m_handleMap[node])) {
-            handle->show();
-        }
-    }
-}
-
-template <class T>
-static T *first(const QList<QGraphicsItem *> &items)
-{
-    for (QGraphicsItem *item : items) {
-        if (T * t = dynamic_cast<T*>(item)) {
-            return t;
-        }
-    }
-    return nullptr;
 }
 
 void AnchorManager::addAllNodes()
@@ -156,33 +122,26 @@ void AnchorManager::nodeDestroyed(QObject * obj)
     // otherwise, the node was already removed by removeNode() or clear()
 }
 
-tikz::core::MetaPos AnchorManager::anchorAt(const QPointF & scenePos, QGraphicsView * view)
+tikz::core::MetaPos AnchorManager::anchorAt(const QPointF & scenePos, Renderer * view)
 {
     tikz::core::MetaPos metaPos(m_doc);
     metaPos.setPos(scenePos);
 
-    if (view) {
-        const QPoint p = view->viewportTransform().map(scenePos).toPoint();
-        const QList<QGraphicsItem *> items = view->items(p);
-        AnchorHandle * handle = first<AnchorHandle>(items);
-        if (handle &&
-            handle->contains(handle->mapFromScene(scenePos)))
-        {
-            metaPos = handle->metaPos();
+    for (TikzItem * item : scene()->itemsAt(scenePos, view->pixelsPerPoint())) {
+        if (auto handle = qobject_cast<AnchorHandle *>(item)) {
+            return handle->metaPos();
         }
     }
-
     return metaPos;
 }
 
-tikz::core::MetaPos AnchorManager::snappedPos(const QPointF & scenePos, QGraphicsView * view)
+tikz::core::MetaPos AnchorManager::snappedPos(const QPointF & scenePos, Renderer * view)
 {
     tikz::core::MetaPos metaPos = anchorAt(scenePos, view);
     if (! metaPos.node()) {
         // later: preferred unit
         const tikz::Pos pos = tikz::Pos(scenePos).convertTo(tikz::Unit::Centimeter);
-        const auto renderer = qobject_cast<Renderer *>(view);
-        metaPos.setPos(renderer ? renderer->snapPos(pos) : pos);
+        metaPos.setPos(view->snapPos(pos));
     }
     return metaPos;
 }

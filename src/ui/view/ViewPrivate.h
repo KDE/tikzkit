@@ -112,7 +112,7 @@ class ViewPrivate : public tikz::ui::View
 
     public:
         /**
-         * Returns the QGraphicsView that renders the scene.
+         * Returns the widget that shows the scene.
          */
         Renderer * renderer() const;
 

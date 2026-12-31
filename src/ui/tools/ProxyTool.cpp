@@ -27,23 +27,20 @@
 #include "NodeItem.h"
 #include "PathItem.h"
 
-#include <QGraphicsScene>
-#include <QKeyEvent>
-
 #include <QDebug>
+#include <QKeyEvent>
 
 namespace tikz {
 namespace ui {
 
-ProxyTool::ProxyTool(DocumentPrivate * doc, TikzScene * graphicsScene)
-    : AbstractTool(doc, graphicsScene)
+ProxyTool::ProxyTool(DocumentPrivate * doc, TikzScene * scene)
+    : AbstractTool(doc, scene)
     , m_tool(nullptr)
     , m_doc(doc)
-    , m_tikzScene(graphicsScene)
 {
     // keep track of selected items to always select correct tool
-    connect(scene(), SIGNAL(selectionChanged()), this, SLOT(updateTool()));
-    connect(m_tikzScene, &TikzScene::editModeChanged, this, &ProxyTool::updateTool);
+    connect(scene, &TikzScene::selectionChanged, this, &ProxyTool::updateTool);
+    connect(scene, &TikzScene::editModeChanged, this, &ProxyTool::updateTool);
 
     // update tool once now
     updateTool();
@@ -59,32 +56,22 @@ bool ProxyTool::grabsEvents() const
     return m_tool->grabsEvents();
 }
 
-void ProxyTool::mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event)
+void ProxyTool::mouseDoubleClickEvent(MouseEvent * event)
 {
     m_tool->mouseDoubleClickEvent(event);
 }
 
-void ProxyTool::mouseEnteredScene()
-{
-    m_tool->mouseEnteredScene();
-}
-
-void ProxyTool::mouseLeftScene()
-{
-    m_tool->mouseLeftScene();
-}
-
-void ProxyTool::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
+void ProxyTool::mouseMoveEvent(MouseEvent * event)
 {
     m_tool->mouseMoveEvent(event);
 }
 
-void ProxyTool::mousePressEvent(QGraphicsSceneMouseEvent * event)
+void ProxyTool::mousePressEvent(MouseEvent * event)
 {
     m_tool->mousePressEvent(event);
 }
 
-void ProxyTool::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
+void ProxyTool::mouseReleaseEvent(MouseEvent * event)
 {
     m_tool->mouseReleaseEvent(event);
 }
@@ -102,17 +89,17 @@ void ProxyTool::updateTool()
         m_tool = nullptr;
     }
 
-    if (m_tikzScene->editMode() == TikzEditMode::ModePlaceEdge) {
+    if (scene()->editMode() == TikzEditMode::ModePlaceEdge) {
         m_tool = new DrawPathTool(m_doc, scene());
         return;
     }
 
-    QList<QGraphicsItem *> items = scene()->selectedItems();
+    const auto items = scene()->selectedItems();
     if (items.size() == 1) {
-        if (dynamic_cast<NodeItem *>(items[0])) {
-            m_tool = new NodeTool(static_cast<NodeItem *>(items[0]), scene());
-        } else if (dynamic_cast<tikz::ui::PathItem*>(items[0])) {
-            m_tool = new PathTool(static_cast<tikz::ui::PathItem *>(items[0]), scene());
+        if (auto node = qobject_cast<NodeItem *>(items.first())) {
+            m_tool = new NodeTool(node, scene());
+        } else if (auto path = qobject_cast<PathItem *>(items.first())) {
+            m_tool = new PathTool(path, scene());
         }
     }
 

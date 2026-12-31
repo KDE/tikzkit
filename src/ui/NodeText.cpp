@@ -18,65 +18,69 @@
  */
 
 #include "NodeText.h"
-#include "NodeText_p.h"
 #include "NodeItem.h"
+#include "SvgShapes.h"
 
+#include <tikz/core/Node.h>
 #include <tikz/core/Style.h>
 
-#include <QPainter>
-#include <QPixmap>
-#include <QStyleOptionGraphicsItem>
-
-#include <QDebug>
+#include <QSvgRenderer>
 
 namespace tikz {
 namespace ui {
 
-NodeText::NodeText(NodeItem* node)
-    : QGraphicsItem(node)
-    , d(new NodeTextPrivate(node, this))
+NodeText::NodeText(NodeItem * node)
+    : QObject()
+    , m_node(node)
+    , m_texGenerator(this)
 {
-    setFlag(QGraphicsItem::ItemIsMovable, false);
-    setFlag(QGraphicsItem::ItemIsSelectable, false);
-}
-
-NodeText::~NodeText()
-{
-    delete d;
-}
-
-QRectF NodeText::boundingRect() const
-{
-    return textRect().adjusted(-0.1, -0.1, 0.1, 0.1);
-}
-
-void NodeText::paint(QPainter *painter, const QStyleOptionGraphicsItem * option, QWidget * widget)
-{
-    Q_UNUSED(option)
-    Q_UNUSED(widget)
-
-    paintShapes(painter, shapes());
-}
-
-DrawShapes NodeText::shapes() const
-{
-    DrawShapes shapes = d->shapes;
-    for (DrawShape & shape : shapes) {
-        shape.opacity *= d->node->style()->textOpacity();
-    }
-    return shapes;
+    connect(&m_texGenerator, &tex::TexGenerator::svgReady, this, &NodeText::readSvgFile);
+    connect(node->node(), &tikz::core::Node::changed, this, &NodeText::updateImage);
 }
 
 QRectF NodeText::textRect() const
 {
-    if (d->svgRenderer.isValid()) {
-        QRectF rect = d->svgRenderer.viewBoxF();
-        rect.setSize(QSizeF(rect.width(), rect.height()));
-        rect.moveCenter(QPointF(0.0, 0.0));
-        return rect;
-    } else {
-        return QRectF(0.0, 0.0, 0.0, 0.0);
+    return m_textRect;
+}
+
+DrawShapes NodeText::shapes() const
+{
+    DrawShapes shapes = m_shapes;
+    for (DrawShape & shape : shapes) {
+        shape.opacity *= m_node->style()->textOpacity();
     }
+    return shapes;
+}
+
+void NodeText::updateImage()
+{
+    const QString newText = m_node->node()->text();
+    const tikz::TextAlignment newTextAlign = m_node->style()->textAlign();
+
+    // creating an image is slow, therefore ignore all other changes
+    if (newText == m_text && (newTextAlign == m_textAlign || newText.isEmpty())) {
+        return;
+    }
+    m_text = newText;
+    m_textAlign = newTextAlign;
+    m_texGenerator.generateImage(m_text, m_textAlign);
+}
+
+void NodeText::readSvgFile(const QString & file)
+{
+    QSvgRenderer renderer(file);
+    m_textRect = renderer.isValid() ? renderer.viewBoxF() : QRectF();
+    m_shapes = tex::svgShapes(&renderer);
+
+    // center the text, and flip it: the y axis of TikZ points upwards
+    const QPointF center = m_textRect.center();
+    const QTransform transform = QTransform::fromTranslate(-center.x(), -center.y()) * QTransform::fromScale(1, -1);
+    for (DrawShape & shape : m_shapes) {
+        shape.path = transform.map(shape.path);
+    }
+    m_textRect.moveCenter(QPointF(0, 0));
+
+    Q_EMIT m_node->node()->changed();
 }
 
 }

@@ -49,7 +49,6 @@ set(tikzkitui_SOURCES
     TikzScene.cpp
     DrawShape.cpp
     NodeText.cpp
-    NodeText_p.cpp
     TikzToolBox.cpp
 
     shapes/AbstractShape.cpp

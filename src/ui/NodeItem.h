@@ -26,8 +26,6 @@
 
 #include <tikz/core/Node.h>
 
-class QPainter;
-
 namespace tikz {
 
 namespace core {
@@ -45,9 +43,9 @@ class TIKZKITUI_EXPORT NodeItem : public TikzItem
 
     public:
         /**
-         * Constructor for @p node and parent @p parent.
+         * Constructor for @p node.
          */
-        NodeItem(tikz::core::Node * node, QGraphicsItem * parent = nullptr);
+        explicit NodeItem(tikz::core::Node * node);
 
         /**
          * Destructor
@@ -58,11 +56,6 @@ class TIKZKITUI_EXPORT NodeItem : public TikzItem
          * Returns the associated document, if available.
          */
         DocumentPrivate * document() const;
-
-        /**
-         * Reimplment to return a proper UserType + 2.
-         */
-        int type() const override;
 
         /**
          * Returns the pointer to the associated Node.
@@ -79,6 +72,11 @@ class TIKZKITUI_EXPORT NodeItem : public TikzItem
          * This is the same as node().style().
          */
         tikz::core::Style* style() const;
+
+        /**
+         * Set the position of the associated Node to @p pos.
+         */
+        void setPos(const tikz::Pos & pos);
 
     //
     // anchor methods
@@ -109,29 +107,42 @@ class TIKZKITUI_EXPORT NodeItem : public TikzItem
          */
         QRectF shapeRect() const;
 
+        /**
+         * Returns the rect of the text. It is empty until LaTeX created the text.
+         */
+        QRectF textRect() const;
+
     //
-    // reimplemented from QGraphicsItem
+    // reimplemented from TikzItem
     //
     public:
         /**
-         * Paint this item.
+         * Nodes can be selected.
          */
-        void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget = nullptr) override;
+        bool isSelectable() const override;
 
         /**
-         * Returns the bounding rect of this item.
+         * Returns true, if @p point is inside the node including its line.
          */
-        QRectF boundingRect() const override;
+        bool contains(const QPointF & point) const override;
 
         /**
-         * Returns an exact shape as painter path
+         * Move this node, and all other selected nodes.
          */
-        QPainterPath shape() const override;
+        void mouseMoveEvent(MouseEvent * event) override;
 
         /**
-         * Returns @p true, if @p point is contained in this node.
+         * Finish moving nodes.
          */
-//         bool contains(const QPointF &point) const;
+        void mouseReleaseEvent(MouseEvent * event) override;
+
+        /**
+         * Escape cancels moving nodes.
+         */
+        void keyPressEvent(QKeyEvent * event) override;
+
+    protected:
+        DrawShapes createShapes() const override;
 
     Q_SIGNALS:
         /**
@@ -139,24 +150,11 @@ class TIKZKITUI_EXPORT NodeItem : public TikzItem
          */
         void changed();
 
-    //
-    // protected overrides
-    //
-    protected:
-        QVariant itemChange(GraphicsItemChange change, const QVariant & value) override;
-
-    protected Q_SLOTS:
-        void slotSetPos(const QPointF& pos);
-        void styleChanged();
-
-    //
-    // internal
-    //
-    private:
+    private Q_SLOTS:
         /**
-         * Private default constructor, not implemented
+         * Called when the position, style or text of the node changed.
          */
-        NodeItem();
+        void updateNode();
 
     private:
         NodeItemPrivate * const d;

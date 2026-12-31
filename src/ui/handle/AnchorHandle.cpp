@@ -18,61 +18,22 @@
  */
 
 #include "AnchorHandle.h"
-#include "NodeItem.h"
 #include "DocumentPrivate.h"
-
-#include <QPointer>
-#include <QPainter>
-#include <QGraphicsScene>
-#include <QGraphicsView>
-#include <QStyle>
-#include <QStyleOptionGraphicsItem>
-#include <QEvent>
-#include <QGraphicsSceneMouseEvent>
-
-#include <QDebug>
+#include "NodeItem.h"
 
 namespace tikz {
 namespace ui {
 
 AnchorHandle::AnchorHandle(NodeItem * node, const QString & anchor)
-    : Handle(Handle::AnchorHandle)
+    : Handle(Handle::AnchorHandle, Handle::UserPos)
     , m_metaPos(node->document())
     , m_node(node)
 {
     m_metaPos.setNode(node->node());
     m_metaPos.setAnchor(anchor);
 
-    // set transform property correctly in case of NoAnchor type
-    if (anchor.isEmpty()) {
-        // no anchor means the tracked area spans the entire contents of the node,
-        // therewith, view transformations must not be ignored
-        setFlag(ItemIgnoresTransformations, false);
-
-        // do not paint anything, since this Anchor represents the entire node
-        setFlag(ItemHasNoContents, true);
-
-        // track the rotation of the node
-        // NOTE: right now, QGraphicsItem::scale() is not used, therewith we omit it here.
-        setRotation(node->rotation());
-    }
-
-    // set position depending on the anchor
     setPos(node->anchor(anchor));
-}
-
-AnchorHandle::~AnchorHandle()
-{
-}
-
-int AnchorHandle::type() const
-{
-    return UserType + 4;
-}
-
-NodeItem * AnchorHandle::node() const
-{
-    return m_node;
+    setRotation(node->rotation());
 }
 
 QString AnchorHandle::anchor() const
@@ -85,45 +46,29 @@ const tikz::core::MetaPos & AnchorHandle::metaPos() const
     return m_metaPos;
 }
 
-void AnchorHandle::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
+bool AnchorHandle::hasFixedSize() const
 {
-    Q_UNUSED(widget);
-    Q_UNUSED(option);
-
-    // see 'ItemHasNoContents' in constructor
-    Q_ASSERT(! anchor().isEmpty());
-
-    painter->save();
-    painter->setRenderHints(QPainter::Antialiasing);
-
-    painter->setPen(QColor(164, 0, 0)); // dark red
-    painter->setBrush(isHovered() ? Qt::yellow : QColor(221, 99, 99));
-
-    if (!isActive()) {
-        painter->setOpacity(0.5);
-    }
-
-    painter->drawEllipse(rect());
-
-    painter->restore();
+    return !anchor().isEmpty();
 }
 
-QRectF AnchorHandle::boundingRect() const
-{
-    if (anchor().isEmpty()) {
-        return m_node ? m_node->boundingRect() : QRectF();
-    } else {
-        return Handle::boundingRect();
-    }
-}
-
-bool AnchorHandle::contains(const QPointF &point) const
+bool AnchorHandle::contains(const QPointF & point) const
 {
     if (anchor().isEmpty()) {
         return m_node && m_node->contains(point);
     }
-
     return Handle::contains(point);
+}
+
+DrawShapes AnchorHandle::createShapes() const
+{
+    if (anchor().isEmpty()) {
+        return {};
+    }
+
+    DrawShape shape = circle(QColor(221, 99, 99));
+    shape.strokeColor = QColor(164, 0, 0); // dark red
+    shape.opacity = 0.5;
+    return {shape};
 }
 
 }

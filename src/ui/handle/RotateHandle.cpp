@@ -19,11 +19,6 @@
 
 #include "RotateHandle.h"
 
-#include <QPainter>
-#include <QStyleOptionGraphicsItem>
-
-#include <QDebug>
-
 namespace tikz {
 namespace ui {
 
@@ -32,29 +27,9 @@ RotateHandle::RotateHandle(Position position)
 {
 }
 
-RotateHandle::~RotateHandle()
+DrawShapes RotateHandle::createShapes() const
 {
-}
-
-int RotateHandle::type() const
-{
-    return UserType + 5;
-}
-
-void RotateHandle::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
-{
-    Q_UNUSED(widget);
-    Q_UNUSED(option);
-
-    painter->save();
-    painter->setRenderHints(QPainter::Antialiasing);
-
-    painter->setPen(Qt::black);
-    painter->setBrush(isHovered() ? Qt::yellow : Qt::green);
-
-    painter->drawEllipse(rect());
-
-    painter->restore();
+    return {circle(Qt::green)};
 }
 
 }

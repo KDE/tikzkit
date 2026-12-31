@@ -32,9 +32,6 @@
 #include <utility>
 #include <vector>
 
-class QGraphicsPathItem;
-class QGraphicsSceneContextMenuEvent;
-class QGraphicsView;
 
 namespace tikz {
 namespace core {
@@ -61,9 +58,9 @@ class PathTool : public AbstractTool
 
     public:
         /**
-         * Constructor with graphics scene @p scene.
+         * Constructor with scene @p scene.
          */
-        PathTool(tikz::ui::PathItem * path, QGraphicsScene * scene);
+        PathTool(tikz::ui::PathItem * path, TikzScene * scene);
 
         /**
          * Virtual destructor.
@@ -74,10 +71,6 @@ class PathTool : public AbstractTool
     // AbstractTool overwrites: the handles process all mouse events
     //
     public:
-        void mouseMoveEvent(QGraphicsSceneMouseEvent * event) override;
-        void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
-        void mouseReleaseEvent(QGraphicsSceneMouseEvent * event) override;
-
         /**
          * Delete removes the active point, and Escape deactivates it.
          */
@@ -96,7 +89,7 @@ class PathTool : public AbstractTool
          * Show the context menu for the active segment, and the point at the
          * position of the mouse.
          */
-        void showContextMenu(QGraphicsSceneContextMenuEvent * event);
+        void showContextMenu(tikz::ui::MouseEvent * event);
 
         /**
          * This slot is called whenever a handle moved.
@@ -104,17 +97,17 @@ class PathTool : public AbstractTool
          * @param scenePos the mouse move position in scene coordinates
          * @param view the view that generated this event
          */
-        void handleMoved(tikz::ui::Handle * handle, const QPointF & scenePos, QGraphicsView * view);
+        void handleMoved(tikz::ui::Handle * handle, const QPointF & scenePos, Renderer * view);
 
         /**
          * This slot is called whenever a handle was pressed with the mouse.
          */
-        void handleMousePressed(tikz::ui::Handle * handle, const QPointF & scenePos, QGraphicsView * view);
+        void handleMousePressed(tikz::ui::Handle * handle, const QPointF & scenePos, Renderer * view);
 
         /**
          * This slot is called whenever a handle was released with the mouse.
          */
-        void handleMouseReleased(tikz::ui::Handle * handle, const QPointF & scenePos, QGraphicsView * view);
+        void handleMouseReleased(tikz::ui::Handle * handle, const QPointF & scenePos, Renderer * view);
 
     private:
         /**
@@ -127,9 +120,9 @@ class PathTool : public AbstractTool
         PathSelection * m_selection;
         QVector<PathHandle *> m_handles;
         // highlights the active segment
-        QGraphicsPathItem * m_highlight;
+        ShapeItem * m_highlight;
         // connects control points with the path
-        QGraphicsPathItem * m_guides;
+        ShapeItem * m_guides;
         AnchorManager * m_anchorManager;
         std::unique_ptr<tikz::core::Transaction> m_transaction;
         // true, until the pressed handle processed all of its mouse events

@@ -50,11 +50,6 @@ class PathHandle : public Handle
         explicit PathHandle(Role role, int index);
 
         /**
-         * Destructor
-         */
-        virtual ~PathHandle();
-
-        /**
          * Returns what this handle changes.
          */
         Role role() const;
@@ -70,10 +65,7 @@ class PathHandle : public Handle
         void setCurrent(bool current);
 
     protected:
-        /**
-         * Draw a square for points of the path, and a circle for all others.
-         */
-        void paint(QPainter * painter, const QStyleOptionGraphicsItem * option, QWidget * widget = nullptr) override;
+        DrawShapes createShapes() const override;
 
     private:
         const Role m_role;

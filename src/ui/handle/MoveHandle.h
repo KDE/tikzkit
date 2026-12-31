@@ -31,28 +31,12 @@ class MoveHandle : public Handle
 
     public:
         /**
-         * Constructor.
+         * Constructor for a handle at @p position of the node.
          */
-        MoveHandle(Position position = Position::UserPos);
+        explicit MoveHandle(Position position);
 
-        /**
-         * Destructor
-         */
-        virtual ~MoveHandle();
-
-        /**
-         * Reimplment to return a proper UserType + 5.
-         */
-        int type() const override;
-
-    //
-    // reimplemented from QGraphicsItem
-    //
-    public:
-        /**
-         * Paint this item.
-         */
-        void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget = nullptr) override;
+    protected:
+        DrawShapes createShapes() const override;
 };
 
 }

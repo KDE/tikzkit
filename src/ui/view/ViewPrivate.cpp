@@ -20,7 +20,6 @@
 #include "ViewPrivate.h"
 #include "DocumentPrivate.h"
 #include "Renderer.h"
-#include "Ruler.h"
 #include "EditorPrivate.h"
 #include "TikzScene.h"
 #include "TikzItem.h"
@@ -29,14 +28,10 @@
 
 #include <math.h>
 #include <QApplication>
-#include <QDebug>
-#include <QScrollBar>
-#include <QGridLayout>
+#include <QVBoxLayout>
 
 namespace tikz {
 namespace ui {
-
-static const int s_ruler_size = 16;
 
 ViewPrivate::ViewPrivate(tikz::ui::DocumentPrivate * doc,
                          QWidget * parent,
@@ -54,9 +49,9 @@ ViewPrivate::ViewPrivate(tikz::ui::DocumentPrivate * doc,
     EditorPrivate::self()->registerView(this);
     m_doc->registerView(this);
 
-    connect(doc->scene(), SIGNAL(selectionChanged()), this, SLOT(slotSelectionChanged()));
+    connect(doc->scene(), &TikzScene::selectionChanged, this, &ViewPrivate::slotSelectionChanged);
     connect(doc->scene(), &TikzScene::editModeChanged, this, &View::editModeChanged);
-    connect(m_renderer, SIGNAL(mousePositionChanged(tikz::Pos)), this, SIGNAL(mousePositionChanged(tikz::Pos)));
+    connect(m_renderer, &Renderer::mousePositionChanged, this, &View::mousePositionChanged);
 }
 
 ViewPrivate::~ViewPrivate()
@@ -103,15 +98,7 @@ void ViewPrivate::clearSelection()
 
 QList<TikzItem *> ViewPrivate::selectedItems() const
 {
-    QList<QGraphicsItem *> items = m_doc->scene()->selectedItems();
-    QList<TikzItem *> filteredItems;
-    for (auto item : items) {
-        auto tikzItem = dynamic_cast<TikzItem *>(item);
-        if (tikzItem) {
-            filteredItems.append(tikzItem);
-        }
-    }
-    return filteredItems;
+    return m_doc->scene()->selectedItems();
 }
 
 tikz::Value ViewPrivate::snapValue(const tikz::Value & value) const
@@ -126,8 +113,7 @@ tikz::Pos ViewPrivate::snapPos(const tikz::Pos & pos) const
 
 qreal ViewPrivate::snapAngle(qreal angle) const
 {
-    const bool snap = QApplication::keyboardModifiers() ^ Qt::ShiftModifier;
-    return snap ? (qRound(angle / 15) * 15) : angle;
+    return m_renderer->snapAngle(angle);
 }
 
 Renderer * ViewPrivate::renderer() const

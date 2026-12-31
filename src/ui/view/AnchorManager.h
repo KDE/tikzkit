@@ -26,15 +26,14 @@
 
 #include <tikz/core/MetaPos.h>
 
-class QGraphicsScene;
-class QGraphicsView;
-
 namespace tikz {
 namespace ui {
 
 class DocumentPrivate;
 class NodeItem;
 class AnchorHandle;
+class Renderer;
+class TikzScene;
 
 class AnchorManager : public QObject
 {
@@ -44,7 +43,7 @@ class AnchorManager : public QObject
         /**
          * Constructor.
          */
-        AnchorManager(QGraphicsScene * scene, tikz::ui::DocumentPrivate * document, QObject * parent = nullptr);
+        AnchorManager(TikzScene * scene, tikz::ui::DocumentPrivate * document, QObject * parent = nullptr);
 
         /**
          * Destructor.
@@ -52,24 +51,14 @@ class AnchorManager : public QObject
         virtual ~AnchorManager();
 
         /**
-         * Returns the associated QGraphicsScene.
+         * Returns the associated scene.
          */
-        QGraphicsScene * scene() const;
+        TikzScene * scene() const;
 
     //
-    // show/hide Node anchor handles
+    // Node anchor handles
     //
     public Q_SLOTS:
-        /**
-         * Hide all existing anchor handles.
-         */
-        void hideAnchors();
-
-        /**
-         * Show all existing anchor handles.
-         */
-        void showAnchors();
-
         /**
          * Add all Node%s in the document.
          */
@@ -86,7 +75,7 @@ class AnchorManager : public QObject
         void removeNode(NodeItem * node);
 
         /**
-         * Remove all 
+         * Remove all Node anchors.
          */
         void clear();
 
@@ -97,18 +86,16 @@ class AnchorManager : public QObject
          * contains the metaPos->node() and metaPos->anchor(), otherwise
          * the returned MetaPos points to @p scenePos.
          *
-         * The QGraphicsView @p view is required, since @p scenePos must first
-         * be transformed into view coordinates as the handles have the flag
-         * QGraphicsItem::ItemIgnoresTransformations is set.
+         * The size of the handles in the scene depends on the zoom of @p view.
          */
         tikz::core::MetaPos anchorAt(const QPointF & scenePos,
-                                     QGraphicsView * view);
+                                     Renderer * view);
 
         /**
          * Same as anchorAt(). In addition, positions without node snap to the grid.
          */
         tikz::core::MetaPos snappedPos(const QPointF & scenePos,
-                                       QGraphicsView * view);
+                                       Renderer * view);
 
     //
     // internal to the manager
@@ -123,7 +110,7 @@ class AnchorManager : public QObject
 
     private:
         tikz::ui::DocumentPrivate * m_doc;
-        QGraphicsScene * m_scene;
+        TikzScene * m_scene;
         QVector <NodeItem *> m_nodes;
         QHash <NodeItem *, QVector<AnchorHandle *>> m_handleMap;
 };

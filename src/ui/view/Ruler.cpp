@@ -19,53 +19,19 @@
 
 #include "Ruler.h"
 
-#include <tikz/core/Document.h>
+#include <tikz/core/Value.h>
 
-#include <QDebug>
-#include <QPainterPath>
+#include <QFont>
+#include <QPainter>
+
+#include <cmath>
 
 namespace tikz {
 namespace ui {
 
-static const int s_ruler_size = 16;
-
-Ruler::Ruler(Qt::Orientation orientation, QWidget* parent)
-    : QWidget(parent)
-    , m_orientation(orientation)
-    , m_origin(0.0)
-    , m_unit(tikz::Unit::Centimeter)
-    , m_zoom(1.0)
+Ruler::Ruler(QQuickItem * parent)
+    : QQuickPaintedItem(parent)
 {
-    QFont txtFont("Sans Serif Mono", 7);
-    txtFont.setStyleHint(QFont::TypeWriter, QFont::PreferOutline);
-    setFont(txtFont);
-
-    setMouseTracking(true);
-}
-
-QSize Ruler::minimumSizeHint() const
-{
-    return QSize(s_ruler_size, s_ruler_size);
-}
-
-Qt::Orientation Ruler::orientation() const
-{
-    return m_orientation;
-}
-
-qreal Ruler::origin() const
-{
-    return m_origin;
-}
-
-tikz::Unit Ruler::unit() const
-{
-    return m_unit;
-}
-
-qreal Ruler::zoom() const
-{
-    return m_zoom;
 }
 
 void Ruler::setOrigin(qreal origin)
@@ -84,86 +50,66 @@ void Ruler::setUnit(tikz::Unit unit)
     }
 }
 
-void Ruler::setZoom(qreal zoom)
+void Ruler::setPixelsPerPoint(qreal pixelsPerPoint)
 {
-    if (m_zoom != zoom)
-    {
-        m_zoom = zoom;
+    if (m_pixelsPerPoint != pixelsPerPoint) {
+        m_pixelsPerPoint = pixelsPerPoint;
         update();
     }
 }
 
-void Ruler::setMousePos(const QPoint & cursorPos)
+void Ruler::setMousePos(qreal mousePos)
 {
-    m_mousePos = mapFromGlobal(cursorPos);
-    update();
+    if (m_mousePos != mousePos) {
+        m_mousePos = mousePos;
+        update();
+    }
 }
 
-void Ruler::mouseMoveEvent(QMouseEvent* event)
+void Ruler::paint(QPainter * painter)
 {
-    QWidget::mouseMoveEvent(event);
-    m_mousePos = event->pos();
-    update();
-}
+    painter->setRenderHints(QPainter::TextAntialiasing | QPainter::Antialiasing);
+    painter->setPen(Qt::black);
 
-void Ruler::paintEvent(QPaintEvent* event)
-{
-    QPainter painter(this);
-    painter.setRenderHints(QPainter::TextAntialiasing | QPainter::Antialiasing);
-    painter.setPen(Qt::black);
+    QFont font("Sans Serif Mono", 7);
+    font.setStyleHint(QFont::TypeWriter, QFont::PreferOutline);
+    painter->setFont(font);
 
-    // translate origin
-    const bool horizontal = Qt::Horizontal == m_orientation;
-    painter.translate(horizontal ? m_origin : 0, horizontal ? 0 : m_origin);
+    const bool isHorizontal = m_orientation == Qt::Horizontal;
+    const qreal length = isHorizontal ? width() : height();
+    const qreal pixelsPerUnit = m_pixelsPerPoint * tikz::Value(1, m_unit).toPoint();
 
-    // how many pixels is one unit ?
-    const qreal dpi = physicalDpi();
-    const qreal pixelPerUnit = m_zoom * dpi / 1.0_in .convertTo(m_unit).value();
-
-    if (horizontal) {
-        for (int i = floor(-m_origin / pixelPerUnit); i < (width() - m_origin) / pixelPerUnit; ++i) {
-            QPointF start(i * pixelPerUnit, 3.0);
-            QPointF end(i * pixelPerUnit, height());
-            painter.drawLine(start, end);
-
-            painter.drawText(start + QPointF(1, (horizontal ? 7 : -2)),
-                             QString::number(int(1) * i));
-        }
-    } else {
-        for (int i = floor(-m_origin / pixelPerUnit); i < (height() - m_origin) / pixelPerUnit; ++i) {
-            QPointF start(3.0, i * pixelPerUnit);
-            QPointF end(width(), i * pixelPerUnit);
-            painter.drawLine(start, end);
-
-            painter.drawText(start + QPointF(1, (horizontal ? 7 : -2)),
-                             QString::number(int(-1) * i));
+    painter->save();
+    painter->translate(isHorizontal ? m_origin : 0, isHorizontal ? 0 : m_origin);
+    for (int i = std::floor(-m_origin / pixelsPerUnit); i < (length - m_origin) / pixelsPerUnit; ++i) {
+        const qreal pos = i * pixelsPerUnit;
+        if (isHorizontal) {
+            painter->drawLine(QPointF(pos, 3), QPointF(pos, height()));
+            painter->drawText(QPointF(pos + 1, 10), QString::number(i));
+        } else {
+            painter->drawLine(QPointF(3, pos), QPointF(width(), pos));
+            painter->drawText(QPointF(4, pos - 2), QString::number(-i));
         }
     }
+    painter->restore();
 
-    painter.resetTransform();
-    drawMouseTick(&painter);
+    drawMouseTick(painter);
 }
 
-void Ruler::drawMouseTick(QPainter* painter)
+void Ruler::drawMouseTick(QPainter * painter)
 {
-    QPainterPath triangle;
-    if (Qt::Horizontal == m_orientation) {
-        triangle.moveTo(QPoint(m_mousePos.x(), rect().bottom()));
-        triangle.lineTo(QPoint(m_mousePos.x() + 4, rect().bottom() - 4));
-        triangle.lineTo(QPoint(m_mousePos.x() - 4, rect().bottom() - 4));
-        triangle.closeSubpath();
+    // the tip of the triangle is at the edge to the drawing
+    QPolygonF triangle;
+    if (m_orientation == Qt::Horizontal) {
+        const qreal bottom = height() - 1;
+        triangle << QPointF(m_mousePos, bottom) << QPointF(m_mousePos + 4, bottom - 4) << QPointF(m_mousePos - 4, bottom - 4);
     } else {
-        triangle.moveTo(QPoint(rect().right(), m_mousePos.y()));
-        triangle.lineTo(QPoint(rect().right() - 4, m_mousePos.y() - 4));
-        triangle.lineTo(QPoint(rect().right() - 4, m_mousePos.y() + 4));
-        triangle.closeSubpath();
+        const qreal right = width() - 1;
+        triangle << QPointF(right, m_mousePos) << QPointF(right - 4, m_mousePos - 4) << QPointF(right - 4, m_mousePos + 4);
     }
-    painter->fillPath(triangle, Qt::black);
-}
-
-qreal Ruler::physicalDpi() const
-{
-    return (m_orientation == Qt::Horizontal) ? physicalDpiX() : physicalDpiY();
+    painter->setPen(Qt::NoPen);
+    painter->setBrush(Qt::black);
+    painter->drawPolygon(triangle);
 }
 
 }

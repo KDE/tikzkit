@@ -31,28 +31,12 @@ class RotateHandle : public Handle
 
     public:
         /**
-         * Constructor.
+         * Constructor for a handle at @p position of the node.
          */
-        RotateHandle(Position position = Position::UserPos);
+        explicit RotateHandle(Position position);
 
-        /**
-         * Destructor
-         */
-        virtual ~RotateHandle();
-
-        /**
-         * Reimplment to return a proper UserType + 5.
-         */
-        int type() const override;
-
-    //
-    // reimplemented from QGraphicsItem
-    //
-    public:
-        /**
-         * Paint this item.
-         */
-        void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget = nullptr) override;
+    protected:
+        DrawShapes createShapes() const override;
 };
 
 }

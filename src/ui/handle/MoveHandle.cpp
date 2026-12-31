@@ -19,11 +19,6 @@
 
 #include "MoveHandle.h"
 
-#include <QPainter>
-#include <QStyleOptionGraphicsItem>
-
-#include <QDebug>
-
 namespace tikz {
 namespace ui {
 
@@ -32,29 +27,9 @@ MoveHandle::MoveHandle(Position position)
 {
 }
 
-MoveHandle::~MoveHandle()
+DrawShapes MoveHandle::createShapes() const
 {
-}
-
-int MoveHandle::type() const
-{
-    return UserType + 5;
-}
-
-void MoveHandle::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
-{
-    Q_UNUSED(widget);
-    Q_UNUSED(option);
-
-    painter->save();
-    painter->setRenderHints(QPainter::Antialiasing);
-
-    painter->setPen(Qt::black);
-    painter->setBrush(isHovered() ? Qt::yellow : QColor(255, 128, 0));
-
-    painter->drawEllipse(rect());
-
-    painter->restore();
+    return {circle(QColor(255, 128, 0))};
 }
 
 }

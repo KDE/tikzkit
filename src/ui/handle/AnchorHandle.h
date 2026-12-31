@@ -29,6 +29,10 @@
 namespace tikz {
 namespace ui {
 
+/**
+ * Marks an anchor of a node. Without anchor, the handle is invisible and covers the
+ * entire node.
+ */
 class AnchorHandle : public Handle
 {
     Q_OBJECT
@@ -39,25 +43,10 @@ class AnchorHandle : public Handle
          */
         AnchorHandle(NodeItem * node, const QString & anchor);
 
-        /**
-         * Destructor
-         */
-        virtual ~AnchorHandle();
-
-        /**
-         * Reimplment to return a proper UserType + 2.
-         */
-        int type() const override;
-
     //
     // node/anchor accessors
     //
     public:
-        /**
-         * Get the node this anchor handle.
-         */
-        NodeItem * node() const;
-
         /**
          * Get the anchor of this anchor handle.
          */
@@ -69,23 +58,14 @@ class AnchorHandle : public Handle
         const tikz::core::MetaPos & metaPos() const;
 
     //
-    // reimplemented from QGraphicsItem
+    // reimplemented from Handle
     //
     public:
-        /**
-         * Paint this item.
-         */
-        void paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget = nullptr) override;
+        bool hasFixedSize() const override;
+        bool contains(const QPointF & point) const override;
 
-        /**
-         * Reimplemented, depending on QString anchor type.
-         */
-        QRectF boundingRect() const override;
-
-        /**
-         * Reimplemented, depending on QString anchor type.
-         */
-        bool contains(const QPointF &point) const override;
+    protected:
+        DrawShapes createShapes() const override;
 
     //
     // internal

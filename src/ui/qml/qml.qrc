@@ -1,5 +1,7 @@
 <RCC>
   <qresource prefix="qml">
+    <file>DrawingArea.qml</file>
     <file>DrawShapes.qml</file>
+    <file>View.qml</file>
   </qresource>
 </RCC>

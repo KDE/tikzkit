@@ -38,9 +38,9 @@ class PathGeometry;
 class PathPrivate;
 
 /**
- * Shows a tikz::core::Path in the graphics scene.
+ * Shows a tikz::core::Path in the scene.
  *
- * This class only connects the path with the graphics scene. The course of the
+ * This class only connects the path with the scene. The course of the
  * path is computed by PathGeometry, and drawn by PathRenderer.
  */
 class TIKZKITUI_EXPORT PathItem :  public TikzItem
@@ -49,9 +49,9 @@ class TIKZKITUI_EXPORT PathItem :  public TikzItem
 
     public:
         /**
-         * Constructor for @p path and parent @p parent.
+         * Constructor for @p path.
          */
-        PathItem(tikz::core::Path * path, QGraphicsItem * parent = nullptr);
+        explicit PathItem(tikz::core::Path * path);
 
         /**
          * Destructor
@@ -62,11 +62,6 @@ class TIKZKITUI_EXPORT PathItem :  public TikzItem
          * Returns the associated document, if available.
          */
         DocumentPrivate * document() const;
-
-        /**
-         * Reimplment to return a proper UserType + 3.
-         */
-        int type() const override;
 
         /**
          * Returns the pointer to the associated Path.
@@ -90,28 +85,37 @@ class TIKZKITUI_EXPORT PathItem :  public TikzItem
         const PathGeometry & geometry() const;
 
     //
-    // QGraphicsItem overwrites
+    // reimplemented from TikzItem
     //
     public:
         /**
-         * Draw the path.
+         * Paths can be selected.
          */
-        void paint(QPainter * painter, const QStyleOptionGraphicsItem * option, QWidget * widget = nullptr) override;
+        bool isSelectable() const override;
 
         /**
-         * Returns the bounding rect of the path including the area for hovering.
-         */
-        QRectF boundingRect() const override;
-
-        /**
-         * Returns the area that reacts to the mouse.
-         */
-        QPainterPath shape() const override;
-
-        /**
-         * Returns true, if @p point is on the path.
+         * Returns true, if @p point is on or close to the path. If the path is
+         * filled, this includes the filled area.
          */
         bool contains(const QPointF & point) const override;
+
+        /**
+         * Select the path, and activate the segment at the mouse position.
+         */
+        void mousePressEvent(MouseEvent * event) override;
+
+        /**
+         * Insert a point at the mouse position.
+         */
+        void mouseDoubleClickEvent(MouseEvent * event) override;
+
+        /**
+         * Emit contextMenuRequested().
+         */
+        void contextMenuEvent(MouseEvent * event) override;
+
+    protected:
+        DrawShapes createShapes() const override;
 
     Q_SIGNALS:
         /**
@@ -125,38 +129,13 @@ class TIKZKITUI_EXPORT PathItem :  public TikzItem
          * selected, and the segment at the mouse position is active, see
          * PathSelection.
          */
-        void contextMenuRequested(QGraphicsSceneContextMenuEvent * event);
+        void contextMenuRequested(tikz::ui::MouseEvent * event);
 
-    protected:
-        /**
-         * Select the path, and activate the segment at the mouse position.
-         */
-        void mousePressEvent(QGraphicsSceneMouseEvent * event) override;
-
-        /**
-         * Insert a point at the mouse position.
-         */
-        void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * event) override;
-
-        /**
-         * Emit contextMenuRequested().
-         */
-        void contextMenuEvent(QGraphicsSceneContextMenuEvent * event) override;
-
-    //
-    // internal
-    //
     private Q_SLOTS:
         /**
          * Called when the path, its style or one of its nodes changed.
          */
         void slotUpdate();
-
-    private:
-        /**
-         * Private default constructor, not implemented
-         */
-        PathItem();
 
     private:
         PathPrivate * const d;

@@ -20,36 +20,101 @@
 #ifndef TIKZ_UI_TIKZ_SCENE_H
 #define TIKZ_UI_TIKZ_SCENE_H
 
-#include <QGraphicsScene>
-
 #include "tikzui_export.h"
 #include "tikzui.h"
+
+#include <QAbstractListModel>
+#include <QPointF>
+#include <QRectF>
+#include <QVector>
+
+class QKeyEvent;
+class TikzItem;
 
 namespace tikz {
 namespace ui {
 
+class AbstractTool;
 class DocumentPrivate;
-class TikzScenePrivate;
+struct MouseEvent;
 
-class TIKZKITUI_EXPORT TikzScene : public QGraphicsScene
+/**
+ * The scene contains all items of a document, and passes mouse and key events to the
+ * items and to the current tool.
+ *
+ * All coordinates are in pt, and the y axis points upwards as in TikZ. The scene is a
+ * list model with the role "item", which is used by DrawingArea.qml to draw the items.
+ */
+class TIKZKITUI_EXPORT TikzScene : public QAbstractListModel
 {
     Q_OBJECT
 
     public:
         /**
-         * Constructor.
+         * Constructor for the scene of @p document.
          */
-        TikzScene(DocumentPrivate * document = nullptr);
+        explicit TikzScene(DocumentPrivate * document);
 
         /**
-         * Destructor.
+         * Destructor
          */
         virtual ~TikzScene();
 
         /**
-         * Returns the associated DocumentPrivate.
+         * Associated tikz Document.
          */
         DocumentPrivate * document() const;
+
+        /**
+         * Returns the area that can be reached with the scroll bars.
+         * The point (0, 0) is in the center.
+         */
+        static QRectF sceneRect();
+
+    //
+    // items
+    //
+    public:
+        /**
+         * Add @p item to the scene. The scene does not take ownership.
+         */
+        void addItem(TikzItem * item);
+
+        /**
+         * Remove @p item from the scene. This also happens if the item is deleted.
+         */
+        void removeItem(TikzItem * item);
+
+        /**
+         * Returns all items at @p scenePos, starting with the topmost one.
+         * See also TikzItem::mapFromScene().
+         */
+        QVector<TikzItem *> itemsAt(const QPointF & scenePos, const QPointF & pixelsPerPoint) const;
+
+    //
+    // selection
+    //
+    public:
+        /**
+         * Returns all selected items.
+         */
+        QVector<TikzItem *> selectedItems() const;
+
+        /**
+         * Select @p items, and unselect all others.
+         */
+        void setSelectedItems(const QVector<TikzItem *> & items);
+
+        /**
+         * Unselect all items.
+         */
+        void clearSelection();
+
+    Q_SIGNALS:
+        /**
+         * This signal is emitted whenever the selection changed.
+         */
+        void selectionChanged();
 
     //
     // Edit mode
@@ -62,55 +127,60 @@ class TIKZKITUI_EXPORT TikzScene : public QGraphicsScene
 
     public:
         /**
-         * Get the edit mode.
+         * Get the current edit mode.
          */
         TikzEditMode editMode() const;
 
     Q_SIGNALS:
         /**
-         * This signal is emitted whenever the edit mode changed through setEditMode.
+         * This signal is emitted whenever the edit mode changed.
          */
         void editModeChanged(TikzEditMode mode) const;
 
-    protected:
-        /**
-         * Reimplemented to pass mouse press events to tool handler.
-         */
-        void mousePressEvent(QGraphicsSceneMouseEvent * mouseEvent) override;
+    //
+    // events, called by the Renderer
+    //
+    public:
+        void mousePressEvent(MouseEvent * event);
+        void mouseMoveEvent(MouseEvent * event);
+        void mouseReleaseEvent(MouseEvent * event);
+        void mouseDoubleClickEvent(MouseEvent * event);
+        void contextMenuEvent(MouseEvent * event);
+        void keyPressEvent(QKeyEvent * event);
 
         /**
-         * Reimplemented to pass mouse move events to tool handler.
+         * The mouse is not above the scene anymore.
          */
-        void mouseMoveEvent(QGraphicsSceneMouseEvent * mouseEvent) override;
+        void mouseLeaveEvent();
 
         /**
-         * Reimplemented to pass mouse release events to tool handler.
+         * Returns the position at which the mouse button was pressed.
          */
-        void mouseReleaseEvent(QGraphicsSceneMouseEvent * mouseEvent) override;
+        QPointF mousePressPos() const;
 
-        /**
-         * Reimplemented to pass double clicks to tools that grab all events.
-         */
-        void mouseDoubleClickEvent(QGraphicsSceneMouseEvent * mouseEvent) override;
-
-        /**
-         * Reimplemented to not show context menus while a tool grabs all events.
-         */
-        void contextMenuEvent(QGraphicsSceneContextMenuEvent * event) override;
-
-        /**
-         * Reimplemented to pass key press events to tool handler.
-         */
-        void keyPressEvent(QKeyEvent * keyEvent) override;
-
-    private Q_SLOTS:
-        /**
-         * Updates the scene rect such that the entire contents is visible.
-         */
-        void updateSceneRect();
+    //
+    // reimplemented from QAbstractListModel
+    //
+    public:
+        int rowCount(const QModelIndex & parent = QModelIndex()) const override;
+        QVariant data(const QModelIndex & index, int role) const override;
+        QHash<int, QByteArray> roleNames() const override;
 
     private:
-        TikzScenePrivate * const d;
+        void setHoveredItem(TikzItem * item);
+
+    private:
+        DocumentPrivate * m_doc;
+        TikzEditMode m_editMode = TikzEditMode::ModeSelect;
+        AbstractTool * m_tool = nullptr;
+
+        QVector<TikzItem *> m_items;
+        QVector<TikzItem *> m_selectedItems;
+        TikzItem * m_hoveredItem = nullptr;
+
+        // gets all mouse events until the mouse button is released
+        TikzItem * m_mouseGrabber = nullptr;
+        QPointF m_mousePressPos;
 };
 
 }

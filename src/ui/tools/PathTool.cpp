@@ -20,49 +20,40 @@
 #include "PathTool.h"
 #include "AnchorManager.h"
 #include "DocumentPrivate.h"
+#include "MouseEvent.h"
 #include "PathGeometry.h"
 #include "PathHandle.h"
 #include "PathItem.h"
 #include "PathOperations.h"
 #include "PathSelection.h"
 #include "Renderer.h"
+#include "TikzScene.h"
 
 #include <tikz/core/Path.h>
 #include <tikz/core/Transaction.h>
 
 #include <QAction>
 #include <QActionGroup>
-#include <QGraphicsPathItem>
-#include <algorithm>
-#include <QGraphicsScene>
-#include <QGraphicsSceneContextMenuEvent>
 #include <QKeyEvent>
 #include <QMenu>
-#include <QPen>
+
+#include <algorithm>
 
 namespace tikz {
 namespace ui {
 
-PathTool::PathTool(tikz::ui::PathItem * path, QGraphicsScene * scene)
+PathTool::PathTool(tikz::ui::PathItem * path, TikzScene * scene)
     : AbstractTool(path->document(), scene)
     , m_path(path)
     , m_selection(path->document()->pathSelection())
-    , m_highlight(new QGraphicsPathItem())
-    , m_guides(new QGraphicsPathItem())
+    , m_highlight(new ShapeItem(9.0))
+    , m_guides(new ShapeItem(9.0))
     , m_anchorManager(new AnchorManager(scene, path->document(), this))
     , m_startData(path->path()->data())
 {
-    // width independent of the zoom, above all paths and below all handles
-    m_highlight->setPen(QPen(QColor(0, 110, 200, 70), 7));
-    m_guides->setPen(QPen(QColor(0, 110, 200, 200), 1, Qt::DashLine));
-    for (QGraphicsPathItem * item : {m_highlight, m_guides}) {
-        QPen pen = item->pen();
-        pen.setCosmetic(true);
-        item->setPen(pen);
-        item->setZValue(9.0);
-        item->setAcceptedMouseButtons(Qt::NoButton);
-        scene->addItem(item);
-    }
+    // above all paths and below all handles
+    scene->addItem(m_highlight);
+    scene->addItem(m_guides);
 
     updateHandles();
 
@@ -77,21 +68,6 @@ PathTool::~PathTool()
     m_handles.clear();
     delete m_highlight;
     delete m_guides;
-}
-
-void PathTool::mouseMoveEvent(QGraphicsSceneMouseEvent * event)
-{
-    Q_UNUSED(event)
-}
-
-void PathTool::mousePressEvent(QGraphicsSceneMouseEvent * event)
-{
-    Q_UNUSED(event)
-}
-
-void PathTool::mouseReleaseEvent(QGraphicsSceneMouseEvent * event)
-{
-    Q_UNUSED(event)
 }
 
 void PathTool::keyPressEvent(QKeyEvent * event)
@@ -169,11 +145,19 @@ void PathTool::updateHandles()
 
     const PathGeometry & geometry = m_path->geometry();
     const auto & segments = geometry.segments();
-    QPainterPath highlight;
-    QPainterPath guides;
+    DrawShape highlight;
+    highlight.strokeColor = QColor(0, 110, 200, 70);
+    highlight.strokeWidth = 7.0;
+    highlight.cosmetic = true;
+
+    DrawShape guides;
+    guides.strokeColor = QColor(0, 110, 200, 200);
+    guides.cosmetic = true;
+    guides.dashPattern = {4, 2};
+
     const int activeSegment = m_selection->activeSegment();
     if (activeSegment >= 0 && activeSegment < static_cast<int>(segments.size())) {
-        highlight = segments[activeSegment].path;
+        highlight.path = segments[activeSegment].path;
     }
 
     for (PathHandle * handle : std::as_const(m_handles)) {
@@ -189,13 +173,13 @@ void PathTool::updateHandles()
                 case PathHandle::Point: break;
                 case PathHandle::Control1:
                     handle->setPos(segment.control1);
-                    guides.moveTo(segment.start);
-                    guides.lineTo(segment.control1);
+                    guides.path.moveTo(segment.start);
+                    guides.path.lineTo(segment.control1);
                     break;
                 case PathHandle::Control2:
                     handle->setPos(segment.control2);
-                    guides.moveTo(segment.end);
-                    guides.lineTo(segment.control2);
+                    guides.path.moveTo(segment.end);
+                    guides.path.lineTo(segment.control2);
                     break;
                 case PathHandle::Bend:
                     // the middle of a Bézier curve
@@ -205,20 +189,19 @@ void PathTool::updateHandles()
             }
         }
     }
-    m_highlight->setPath(highlight);
-    m_guides->setPath(guides);
+    m_highlight->setShapes({highlight});
+    m_guides->setShapes({guides});
 }
 
-void PathTool::handleMoved(Handle * movedHandle, const QPointF & scenePos, QGraphicsView * view)
+void PathTool::handleMoved(Handle * movedHandle, const QPointF & scenePos, Renderer * view)
 {
     if (!m_transaction) {
         return;
     }
 
     const auto handle = static_cast<PathHandle *>(movedHandle);
-    const auto renderer = qobject_cast<Renderer *>(view);
     // same as in Renderer::snapAngle()
-    const qreal angleStep = !renderer || renderer->snapAngle(1.0) == 0.0 ? 15.0 : 0.0;
+    const qreal angleStep = view->snapAngle(1.0) == 0.0 ? 15.0 : 0.0;
 
     tikz::core::PathData data = m_path->path()->data();
     switch (handle->role()) {
@@ -228,8 +211,8 @@ void PathTool::handleMoved(Handle * movedHandle, const QPointF & scenePos, QGrap
         case PathHandle::Control1:
         case PathHandle::Control2: {
             QPointF pos = scenePos;
-            if (renderer && std::holds_alternative<tikz::core::BezierSegment>(data.segments[handle->index()])) {
-                pos = renderer->snapPos(tikz::Pos(pos).convertTo(tikz::Unit::Centimeter));
+            if (std::holds_alternative<tikz::core::BezierSegment>(data.segments[handle->index()])) {
+                pos = view->snapPos(tikz::Pos(pos).convertTo(tikz::Unit::Centimeter));
             }
             data = PathOperations::moveControlPoint(data, m_path->geometry(), handle->index(),
                                                     handle->role() == PathHandle::Control1, pos, angleStep);
@@ -245,7 +228,7 @@ void PathTool::handleMoved(Handle * movedHandle, const QPointF & scenePos, QGrap
     m_path->path()->setData(data);
 }
 
-void PathTool::handleMousePressed(Handle * pressedHandle, const QPointF & scenePos, QGraphicsView * view)
+void PathTool::handleMousePressed(Handle * pressedHandle, const QPointF & scenePos, Renderer * view)
 {
     Q_UNUSED(scenePos)
     Q_UNUSED(view)
@@ -265,7 +248,7 @@ void PathTool::handleMousePressed(Handle * pressedHandle, const QPointF & sceneP
     }
 }
 
-void PathTool::handleMouseReleased(Handle * handle, const QPointF & scenePos, QGraphicsView * view)
+void PathTool::handleMouseReleased(Handle * handle, const QPointF & scenePos, Renderer * view)
 {
     Q_UNUSED(handle)
     Q_UNUSED(scenePos)
@@ -284,22 +267,18 @@ void PathTool::handleMouseReleased(Handle * handle, const QPointF & scenePos, QG
     }, Qt::QueuedConnection);
 }
 
-void PathTool::showContextMenu(QGraphicsSceneContextMenuEvent * event)
+void PathTool::showContextMenu(MouseEvent * event)
 {
     // use the point below the mouse, if there is one
-    if (const QGraphicsView * view = viewForEvent(event)) {
-        const QPoint viewPos = view->mapFromScene(event->scenePos());
-        for (const PathHandle * handle : std::as_const(m_handles)) {
-            const QTransform transform = handle->deviceTransform(view->viewportTransform());
-            if (handle->role() == PathHandle::Point
-                && transform.mapRect(handle->boundingRect()).contains(viewPos)) {
-                m_selection->setActivePoint(handle->index());
-                break;
-            }
+    for (const PathHandle * handle : std::as_const(m_handles)) {
+        if (handle->role() == PathHandle::Point
+            && handle->contains(handle->mapFromScene(event->scenePos, event->view->pixelsPerPoint()))) {
+            m_selection->setActivePoint(handle->index());
+            break;
         }
     }
 
-    auto menu = new QMenu(event->widget());
+    auto menu = new QMenu(event->view);
     menu->setObjectName("pathMenu");
     menu->setAttribute(Qt::WA_DeleteOnClose);
 
@@ -332,7 +311,7 @@ void PathTool::showContextMenu(QGraphicsSceneContextMenuEvent * event)
     QAction * insertAction = menu->addAction("Insert Point");
     insertAction->setObjectName("insertPoint");
     connect(insertAction, &QAction::triggered, m_selection,
-            [selection = m_selection, pos = event->scenePos()]() { selection->insertPoint(pos); });
+            [selection = m_selection, pos = event->scenePos]() { selection->insertPoint(pos); });
 
     QAction * removeAction = menu->addAction("Delete Point");
     removeAction->setObjectName("removePoint");
@@ -346,7 +325,7 @@ void PathTool::showContextMenu(QGraphicsSceneContextMenuEvent * event)
     closeAction->setChecked(data.closed);
     connect(closeAction, &QAction::triggered, m_selection, &PathSelection::setClosed);
 
-    menu->popup(event->screenPos());
+    menu->popup(event->globalPos);
 }
 
 }
