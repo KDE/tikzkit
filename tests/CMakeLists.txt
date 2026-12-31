@@ -56,6 +56,11 @@ target_link_libraries(PathEditTest Qt6::Core Qt6::Widgets Qt6::Quick Qt6::Test t
 target_include_directories(PathEditTest PRIVATE ${CMAKE_SOURCE_DIR}/src/qtpropertybrowser/src)
 add_test(NAME PathEditTest COMMAND PathEditTest)
 
+# View test: zooming, scrolling, and editing nodes
+add_executable(ViewTest ViewTest.cpp)
+target_link_libraries(ViewTest Qt6::Core Qt6::Widgets Qt6::Quick Qt6::Test tikzkitcore tikzkitui)
+add_test(NAME ViewTest COMMAND ViewTest)
+
 # Drawing with Qt Quick
 add_executable(QuickShapesTest QuickShapesTest.cpp ImageDiffer.cpp)
 target_link_libraries(QuickShapesTest Qt6::Core Qt6::Quick Qt6::Test tikzkitcore tikzkitui)
