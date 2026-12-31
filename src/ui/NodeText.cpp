@@ -55,13 +55,16 @@ void NodeText::paint(QPainter *painter, const QStyleOptionGraphicsItem * option,
     Q_UNUSED(option)
     Q_UNUSED(widget)
 
-    painter->save();
-    painter->scale(1.0, -1.0);
-//     painter->drawRect(textRect());
-    painter->setOpacity(d->node->style()->textOpacity());
-    d->svgRenderer.render(painter, textRect());
+    paintShapes(painter, shapes());
+}
 
-    painter->restore();
+DrawShapes NodeText::shapes() const
+{
+    DrawShapes shapes = d->shapes;
+    for (DrawShape & shape : shapes) {
+        shape.opacity *= d->node->style()->textOpacity();
+    }
+    return shapes;
 }
 
 QRectF NodeText::textRect() const

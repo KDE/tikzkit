@@ -21,6 +21,7 @@
 #define TIKZ_UI_NODE_TEXT_ITEM_H
 
 #include "tikzui_export.h"
+#include "DrawShape.h"
 
 #include <QGraphicsItem>
 
@@ -45,6 +46,11 @@ class NodeText : public QGraphicsItem
         void paint(QPainter *painter, const QStyleOptionGraphicsItem * option, QWidget * widget = nullptr) override;
 
         QRectF textRect() const;
+
+        /**
+         * Returns the shapes to draw the text, centered at (0, 0).
+         */
+        DrawShapes shapes() const;
 
      private:
         NodeTextPrivate * const d;

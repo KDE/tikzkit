@@ -23,6 +23,7 @@
 #include <QObject>
 #include <QSvgRenderer>
 
+#include "DrawShape.h"
 #include "TexGenerator.h"
 
 #include <tikz/core/tikz.h>
@@ -50,6 +51,7 @@ class NodeTextPrivate : public QObject
         NodeItem* node;
 
         QSvgRenderer svgRenderer;
+        DrawShapes shapes;
         tex::TexGenerator texGenerator;
 
         // the text and alignment of the current image

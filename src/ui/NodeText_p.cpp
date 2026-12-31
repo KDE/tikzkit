@@ -21,6 +21,7 @@
 #include "NodeText.h"
 #include "NodeItem.h"
 
+#include "SvgShapes.h"
 #include "TexGenerator.h"
 
 #include <tikz/core/Node.h>
@@ -63,6 +64,14 @@ void NodeTextPrivate::readSvgFile(const QString& file)
 {
     q->prepareGeometryChange();
     svgRenderer.load(file);
+    shapes = tex::svgShapes(&svgRenderer);
+
+    // center the text, and flip it: the y axis of TikZ points upwards
+    const QPointF center = svgRenderer.viewBoxF().center();
+    const QTransform transform = QTransform::fromTranslate(-center.x(), -center.y()) * QTransform::fromScale(1, -1);
+    for (DrawShape & shape : shapes) {
+        shape.path = transform.map(shape.path);
+    }
     Q_EMIT svgChanged();
 }
 

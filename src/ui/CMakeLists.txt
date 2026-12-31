@@ -65,6 +65,7 @@ set(tikzkitui_SOURCES
     arrows/StealthTickArrow.cpp
 
     tex/TexGenerator.cpp
+    tex/SvgShapes.cpp
 #    tex/PdfRenderer.cpp
 
     widgets/ArrowComboBox.cpp
