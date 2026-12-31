@@ -36,6 +36,7 @@ set(tikzkitui_SOURCES
     handle/PathHandle.cpp
 
     view/ViewPrivate.cpp
+    view/QuickShapes.cpp
     view/Renderer.cpp
     view/AnchorManager.cpp
     view/Ruler.cpp
@@ -88,8 +89,8 @@ set(tikzkitui_SOURCES
 set(tikzkitui_FORMS )
 qt6_wrap_ui(tikzkitui_FORMS_HEADERS ${tikzkitui_FORMS})
 
-# add icon resource
-set(tikzkitui_RESOURCES icons.qrc)
+# add icon and qml resources
+set(tikzkitui_RESOURCES icons.qrc qml/qml.qrc)
 qt6_add_resources(tikzkitui_RESOURCES_RCC ${tikzkitui_RESOURCES})
 
 add_library(tikzkitui SHARED
@@ -108,6 +109,7 @@ target_link_libraries(tikzkitui
     Qt6::Core
     Qt6::Widgets
     Qt6::Svg
+    Qt6::Quick
     tikzkitcore
     qtpropertybrowser
 )

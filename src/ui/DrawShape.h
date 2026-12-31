@@ -20,6 +20,8 @@
 #ifndef TIKZ_UI_DRAW_SHAPE_H
 #define TIKZ_UI_DRAW_SHAPE_H
 
+#include "tikzui_export.h"
+
 #include <QColor>
 #include <QPainterPath>
 #include <QVector>
@@ -39,8 +41,11 @@ namespace ui {
  * All items in the scene consist of a list of DrawShape%s. The list describes what
  * to draw, but does not depend on how it is drawn.
  */
-struct DrawShape
+struct TIKZKITUI_EXPORT DrawShape
 {
+    // same as in PDF: corners with a miter longer than 10 line widths are beveled
+    static constexpr qreal miterLimit = 10.0;
+
     QPainterPath path;
 
     // both are transparent by default, i.e. nothing is drawn
@@ -51,7 +56,6 @@ struct DrawShape
     // the unit of strokeWidth is pixels, independent of the zoom
     bool cosmetic = false;
     Qt::PenCapStyle capStyle = Qt::FlatCap;
-    // same as in PDF: corners with a miter longer than 10 line widths are beveled
     Qt::PenJoinStyle joinStyle = Qt::SvgMiterJoin;
     // in multiples of strokeWidth, empty for solid lines
     QVector<qreal> dashPattern;
@@ -79,7 +83,7 @@ DrawShapes strokedPath(const QPainterPath & path, const tikz::core::Style * styl
 /**
  * Draw all @p shapes with @p painter.
  */
-void paintShapes(QPainter * painter, const DrawShapes & shapes);
+TIKZKITUI_EXPORT void paintShapes(QPainter * painter, const DrawShapes & shapes);
 
 }
 }

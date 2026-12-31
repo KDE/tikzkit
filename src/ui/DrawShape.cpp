@@ -132,7 +132,7 @@ void paintShapes(QPainter * painter, const DrawShapes & shapes)
         QPen pen(Qt::NoPen);
         if (shape.strokeColor.alpha() > 0) {
             pen = QPen(shape.strokeColor, shape.strokeWidth, Qt::SolidLine, shape.capStyle, shape.joinStyle);
-            pen.setMiterLimit(10);
+            pen.setMiterLimit(DrawShape::miterLimit);
             pen.setCosmetic(shape.cosmetic);
             if (!shape.dashPattern.isEmpty()) {
                 pen.setDashPattern(shape.dashPattern);

@@ -56,6 +56,11 @@ target_link_libraries(PathEditTest Qt6::Core Qt6::Widgets Qt6::Test tikzkitcore 
 target_include_directories(PathEditTest PRIVATE ${CMAKE_SOURCE_DIR}/src/qtpropertybrowser/src)
 add_test(NAME PathEditTest COMMAND PathEditTest)
 
+# Drawing with Qt Quick
+add_executable(QuickShapesTest QuickShapesTest.cpp ImageDiffer.cpp)
+target_link_libraries(QuickShapesTest Qt6::Core Qt6::Quick Qt6::Test tikzkitcore tikzkitui)
+add_test(NAME QuickShapesTest COMMAND QuickShapesTest)
+
 # TikzDocument test
 set(TikzDocumentSrc tikzdocumenttest.cpp)
 add_executable(TikzDocumentTest ${TikzDocumentSrc})
