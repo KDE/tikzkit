@@ -381,6 +381,40 @@ void ViewTest::testDeleteWhileMoving()
     QCOMPARE(s_doc->nodeItems().size(), count - 1);
 }
 
+void ViewTest::testUndoDeleteKeepsOrder()
+{
+    // the red node covers the left half of the green node
+    NodeItem * green = createNode(cm(3, -2));
+    const tikz::core::Uid greenUid = green->uid();
+    NodeItem * red = createNode(cm(2, -2));
+    red->style()->setPenColor(Qt::red);
+    red->style()->setFillColor(Qt::red);
+    s_renderer->centerOn(cm(3, -2));
+    const QRectF visible = greenRect();
+
+    auto uids = []() {
+        QVector<tikz::core::Uid> list;
+        for (NodeItem * node : s_doc->nodeItems()) {
+            list.append(node->uid());
+        }
+        return list;
+    };
+    const auto order = uids();
+
+    click(cm(3.5, -2));
+    QVERIFY(green->isSelected());
+    QTest::keyClick(s_renderer->quickView(), Qt::Key_Delete);
+    QCOMPARE(s_doc->nodeItems().size(), order.size() - 1);
+    s_doc->undo();
+
+    // the red node is still on top, also for the mouse
+    QCOMPARE(uids(), order);
+    QCOMPARE(greenRect(), visible);
+    click(cm(2.5, -2));
+    QVERIFY(red->isSelected());
+    QVERIFY(!s_doc->nodeItems()[order.indexOf(greenUid)]->isSelected());
+}
+
 void ViewTest::testMoveHandle()
 {
     NodeItem * node = createNode(cm(0, -2));

@@ -77,8 +77,10 @@ class TIKZKITUI_EXPORT TikzScene : public QAbstractListModel
     public:
         /**
          * Add @p item to the scene. The scene does not take ownership.
+         * For the same z value, @p item is drawn directly below the item @p above,
+         * or on top of all items, if @p above is a nullptr.
          */
-        void addItem(TikzItem * item);
+        void addItem(TikzItem * item, TikzItem * above = nullptr);
 
         /**
          * Remove @p item from the scene. This also happens if the item is deleted.

@@ -29,6 +29,7 @@ private Q_SLOTS:
     void testLoadCreatesNoUndoItems();
     void testUndoInTransaction();
     void testCancelTransaction();
+    void testUndoDeleteKeepsOrder();
 };
 
 #endif // DOCUMENT_TEST_H

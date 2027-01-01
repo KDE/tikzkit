@@ -59,14 +59,16 @@ QRectF TikzScene::sceneRect()
     return QRectF(-tikz::cm2pt(15), -tikz::cm2pt(15), tikz::cm2pt(30), tikz::cm2pt(30));
 }
 
-void TikzScene::addItem(TikzItem * item)
+void TikzScene::addItem(TikzItem * item, TikzItem * above)
 {
     Q_ASSERT(!item->m_scene);
     item->m_scene = this;
     item->updateShapes();
 
-    beginInsertRows(QModelIndex(), m_items.size(), m_items.size());
-    m_items.append(item);
+    const int index = above ? m_items.indexOf(above) : m_items.size();
+    Q_ASSERT(index >= 0);
+    beginInsertRows(QModelIndex(), index, index);
+    m_items.insert(index, item);
     endInsertRows();
 }
 
@@ -101,7 +103,7 @@ QVector<TikzItem *> TikzScene::itemsAt(const QPointF & scenePos, const QPointF &
             items.append(*it);
         }
     }
-    // for the same z value, items added later are on top
+    // for the same z value, items with a higher index are on top
     std::stable_sort(items.begin(), items.end(), [](const TikzItem * lhs, const TikzItem * rhs) {
         return lhs->zValue() > rhs->zValue();
     });

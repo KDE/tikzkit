@@ -566,11 +566,12 @@ Entity * Document::createEntity(tikz::EntityType type)
     return nullptr;
 }
 
-Entity * Document::applyCreateEntity(const Uid & uid, EntityType type)
+Entity * Document::applyCreateEntity(const Uid & uid, EntityType type, int index)
 {
     Q_ASSERT(uid.isValid());
     Q_ASSERT(uid.document() == this);
     Q_ASSERT(!d->entityMap.contains(uid));
+    Q_ASSERT(index >= -1 && index <= d->entities.size());
 
     // create new node
     Entity * e = nullptr;
@@ -595,7 +596,7 @@ Entity * Document::applyCreateEntity(const Uid & uid, EntityType type)
     }
 
     Q_ASSERT(e);
-    d->entities.append(e);
+    d->entities.insert(index < 0 ? d->entities.size() : index, e);
 
     // insert entity into hash map
     d->entityMap.insert(uid, e);

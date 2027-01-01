@@ -48,6 +48,7 @@ private Q_SLOTS:
     void testMoveSeveralNodes();
     void testCancelMoveNode();
     void testDeleteWhileMoving();
+    void testUndoDeleteKeepsOrder();
     void testMoveHandle();
     void testResizeNode();
     void testRotateNode();

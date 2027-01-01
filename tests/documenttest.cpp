@@ -625,4 +625,41 @@ void DocumentTest::testCancelTransaction()
     QCOMPARE(doc.historyModel()->rowCount(), 2);
 }
 
+void DocumentTest::testUndoDeleteKeepsOrder()
+{
+    // The order of the entities is the drawing order in the editor. In the TikZ
+    // code, all nodes come first, followed by all paths.
+    tikz::core::Document doc;
+    const QVector<tikz::core::Uid> uids = {
+        doc.createNode()->uid(), doc.createPath()->uid(), doc.createNode()->uid(),
+        doc.createPath()->uid(), doc.createNode()->uid()
+    };
+    const auto order = doc.entities();
+    const QString code = doc.tikzCode();
+
+    for (const auto & uid : uids) {
+        doc.deleteEntity(uid.entity());
+        QVERIFY(!doc.entities().contains(uid));
+        doc.undo();
+        QCOMPARE(doc.entities(), order);
+        QCOMPARE(doc.tikzCode(), code);
+    }
+
+    // several entities in one undo step, not in document order
+    {
+        tikz::core::Transaction transaction(&doc, "Delete");
+        for (int i : {3, 0, 4, 1}) {
+            doc.deleteEntity(uids[i].entity());
+        }
+    }
+    const auto remaining = doc.entities();
+    for (int i = 0; i < 2; ++i) {
+        doc.undo();
+        QCOMPARE(doc.entities(), order);
+        QCOMPARE(doc.tikzCode(), code);
+        doc.redo();
+        QCOMPARE(doc.entities(), remaining);
+    }
+}
+
 // kate: indent-width 4; replace-tabs on;

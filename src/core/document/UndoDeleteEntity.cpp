@@ -33,6 +33,7 @@ UndoDeleteEntity::UndoDeleteEntity(const Uid & uid, Document * doc)
     : UndoItem("Delete Entity", doc)
     , m_uid(uid)
     , m_entityType(uid.entityType())
+    , m_index(doc->entities().indexOf(uid))
 {
     // get entity to save data
     auto entity = m_uid.entity();
@@ -46,7 +47,7 @@ UndoDeleteEntity::~UndoDeleteEntity() = default;
 
 void UndoDeleteEntity::undo()
 {
-    document()->applyCreateEntity(m_uid, m_entityType);
+    document()->applyCreateEntity(m_uid, m_entityType, m_index);
 
     auto entity = m_uid.entity();
     Q_ASSERT(entity);
@@ -64,6 +65,7 @@ void UndoDeleteEntity::loadData(const QJsonObject & json)
 {
     m_uid = Uid(json["uid"].toString(), document());
     m_entityType = toEntityType(json["type"].toString());
+    m_index = json["index"].toInt(-1);
     m_data = json["data"].toObject();
 }
 
@@ -72,6 +74,7 @@ QJsonObject UndoDeleteEntity::saveData() const
     QJsonObject json;
     json["uid"] = m_uid.toString();
     json["type"] = toString(m_entityType);
+    json["index"] = m_index;
     json["data"] = m_data;
     return json;
 }

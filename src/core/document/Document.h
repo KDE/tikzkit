@@ -370,9 +370,10 @@ class TIKZKITCORE_EXPORT Document : public Entity
     protected:
         /**
          * Create a new entity of @p type associated with this document with @p uid,
-         * without an undo step.
+         * without an undo step. The entity is inserted at position @p index of
+         * entities(), or at the end, if @p index is -1.
          */
-        virtual Entity * applyCreateEntity(const Uid & uid, EntityType type);
+        virtual Entity * applyCreateEntity(const Uid & uid, EntityType type, int index = -1);
 
         /**
          * Delete entity @p uid associated with this document, without an undo step.

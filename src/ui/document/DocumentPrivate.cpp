@@ -463,10 +463,27 @@ void DocumentPrivate::deletePathItem(tikz::ui::PathItem * path)
     Q_ASSERT(! m_pathMap.contains(uid));
 }
 
-tikz::core::Entity * DocumentPrivate::applyCreateEntity(const tikz::core::Uid & uid, EntityType type)
+tikz::core::Entity * DocumentPrivate::applyCreateEntity(const tikz::core::Uid & uid, EntityType type, int index)
 {
     // create entity by tikz::core::Document
-    auto entity = Document::applyCreateEntity(uid, type);
+    auto entity = Document::applyCreateEntity(uid, type, index);
+
+    // the items have the same order as the entities
+    int nodeIndex = m_nodes.size();
+    int pathIndex = m_paths.size();
+    TikzItem * above = nullptr;
+    if (index >= 0) {
+        const auto uids = entities();
+        for (int i = uids.size() - 1; i > index; --i) {
+            if (NodeItem * nodeItem = m_nodeMap.value(uids[i])) {
+                --nodeIndex;
+                above = nodeItem;
+            } else if (PathItem * pathItem = m_pathMap.value(uids[i])) {
+                --pathIndex;
+                above = pathItem;
+            }
+        }
+    }
 
     switch (type) {
         case tikz::EntityType::Node: {
@@ -476,11 +493,11 @@ tikz::core::Entity * DocumentPrivate::applyCreateEntity(const tikz::core::Uid & 
 
             // create GUI item
             NodeItem * nodeItem = new NodeItem(node);
-            m_nodes.append(nodeItem);
+            m_nodes.insert(nodeIndex, nodeItem);
             m_nodeMap.insert(uid, nodeItem);
 
             // add to scene
-            m_scene->addItem(nodeItem);
+            m_scene->addItem(nodeItem, above);
 
             break;
         }
@@ -491,11 +508,11 @@ tikz::core::Entity * DocumentPrivate::applyCreateEntity(const tikz::core::Uid & 
 
             // create GUI item
             auto * pathItem = new tikz::ui::PathItem(path);
-            m_paths.append(pathItem);
+            m_paths.insert(pathIndex, pathItem);
             m_pathMap.insert(uid, pathItem);
 
             // add to scene
-            m_scene->addItem(pathItem);
+            m_scene->addItem(pathItem, above);
 
             break;
         }

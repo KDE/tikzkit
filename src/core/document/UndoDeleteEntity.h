@@ -80,6 +80,12 @@ class UndoDeleteEntity : public UndoItem
         EntityType m_entityType;
 
         /**
+         * The position in Document::entities(), i.e. the drawing order.
+         * If -1, the position is unknown.
+         */
+        int m_index = -1;
+
+        /**
          * The entity serialized to json.
          */
         QJsonObject m_data;
