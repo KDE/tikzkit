@@ -18,47 +18,96 @@
  */
 
 #include "Style.h"
-#include "PropertyManager.h"
 
 #include "Document.h"
 #include "Visitor.h"
 
-#include <QSet>
+#include <QMetaProperty>
+#include <QVariant>
 
-#include <QDebug>
+#include <algorithm>
+#include <iterator>
 
 namespace tikz {
 namespace core {
 
-// NOTE: these strings have to match the Q_PROPERTY strings, otherise
-//       serialization will not work correctly.
-static constexpr char s_penStyle[] = "penStyle";
-static constexpr char s_lineWidth[] = "lineWidth";
-static constexpr char s_doubleLine[] = "doubleLine";
-static constexpr char s_innerLineWidth[] = "innerLineWidth";
-static constexpr char s_penOpacity[] = "penOpacity";
-static constexpr char s_fillOpacity[] = "fillOpacity";
-static constexpr char s_penColor[] = "penColor";
-static constexpr char s_innerLineColor[] = "innerLineColor";
-static constexpr char s_fillColor[] = "fillColor";
-static constexpr char s_rotation[] = "rotation";
+/**
+ * Index of all properties that can be set or unset.
+ */
+enum StyleKey
+{
+    PenStyleKey,
+    LineWidthKey,
+    DoubleLineKey,
+    InnerLineWidthKey,
+    PenOpacityKey,
+    FillOpacityKey,
+    PenColorKey,
+    InnerLineColorKey,
+    FillColorKey,
+    RotationKey,
 
-// Path properties
-static constexpr char s_radiusX[] = "radiusX";
-static constexpr char s_radiusY[] = "radiusY";
-static constexpr char s_arrowTail[] = "arrowTail";
-static constexpr char s_arrowHead[] = "arrowHead";
-static constexpr char s_shortenStart[] = "shortenStart";
-static constexpr char s_shortenEnd[] = "shortenEnd";
+    // path properties
+    RadiusXKey,
+    RadiusYKey,
+    ArrowTailKey,
+    ArrowHeadKey,
+    ShortenStartKey,
+    ShortenEndKey,
 
-// Node properties
-static constexpr char s_align[] = "textAlign";
-static constexpr char s_textOpacity[] = "textOpacity";
-static constexpr char s_shape[] = "shape";
-static constexpr char s_innerSep[] = "innerSep";
-static constexpr char s_outerSep[] = "outerSep";
-static constexpr char s_minimumHeight[] = "minimumHeight";
-static constexpr char s_minimumWidth[] = "minimumWidth";
+    // node properties
+    TextAlignKey,
+    TextOpacityKey,
+    ShapeKey,
+    InnerSepKey,
+    OuterSepKey,
+    MinimumHeightKey,
+    MinimumWidthKey,
+
+    StyleKeyCount
+};
+
+// Names in the order of StyleKey. They have to match the Q_PROPERTY names.
+static constexpr const char * s_names[] = {
+    "penStyle",
+    "lineWidth",
+    "doubleLine",
+    "innerLineWidth",
+    "penOpacity",
+    "fillOpacity",
+    "penColor",
+    "innerLineColor",
+    "fillColor",
+    "rotation",
+
+    // path properties
+    "radiusX",
+    "radiusY",
+    "arrowTail",
+    "arrowHead",
+    "shortenStart",
+    "shortenEnd",
+
+    // node properties
+    "textAlign",
+    "textOpacity",
+    "shape",
+    "innerSep",
+    "outerSep",
+    "minimumHeight",
+    "minimumWidth",
+};
+static_assert(std::size(s_names) == StyleKeyCount);
+
+/**
+ * Returns the StyleKey of the property @p name, or -1 if there is none.
+ */
+static int styleKey(const QString & name)
+{
+    const auto it = std::find_if(std::begin(s_names), std::end(s_names),
+                                 [&name](const char * n) { return name == QLatin1String(n); });
+    return it != std::end(s_names) ? std::distance(std::begin(s_names), it) : -1;
+}
 
 // TikZ uses 0.3333em. This is the value for the font size \small, see TexGenerator.
 static constexpr tikz::Value s_defaultInnerSep = 3.08298_pt;
@@ -73,58 +122,37 @@ public:
     Uid parentStyle;
     QVector<Uid> children;
 
-    // config reference counter
-    int refCounter = 0;
+    // values of all properties, invalid if the property is not set
+    QVariant values[StyleKeyCount];
 
-    // list of set properties
-    QSet<QString> properties;
+    /**
+     * Returns true, if this style has an own value for @p key.
+     */
+    bool isSet(StyleKey key) const
+    {
+        return values[key].isValid();
+    }
 
-    // line style
-    PenStyle penStyle = tikz::PenStyle::SolidLine;
+    /**
+     * Returns the own value of @p key. If it is not set, returns the value of the
+     * closest parent style that has one, otherwise @p defaultValue.
+     */
+    template <typename T>
+    T value(StyleKey key, const T & defaultValue) const
+    {
+        for (const StylePrivate * style = this; style; style = style->parent()) {
+            if (style->isSet(key)) {
+                return style->values[key].value<T>();
+            }
+        }
+        return defaultValue;
+    }
 
-    // line width
-    tikz::Value lineWidth = tikz::Value::semiThick();
-
-    // double lines
-    bool doubleLine = false;
-    tikz::Value innerLineWidth = tikz::Value::semiThick();
-
-    // colors
-    QColor penColor = Qt::black;
-    QColor innerLineColor = Qt::white;
-    QColor fillColor = Qt::transparent;
-
-    qreal penOpacity = 1.0;
-    qreal fillOpacity = 1.0;
-
-    qreal rotation = 0.0;
-
-//
-// Path members
-//
-public:
-    tikz::Value radiusX = 0.0_cm;
-    tikz::Value radiusY = 0.0_cm;
-
-
-    Arrow arrowTail = tikz::Arrow::NoArrow;
-    Arrow arrowHead = tikz::Arrow::NoArrow;
-
-    tikz::Value shortenStart;
-    tikz::Value shortenEnd;
-
-//
-// Node members
-//
-public:
-    // Node styles
-    TextAlignment textAlign = tikz::TextAlignment::AlignCenter;
-    qreal textOpacity = 1.0;
-    Shape shape = tikz::Shape::ShapeRectangle;
-    tikz::Value innerSep = s_defaultInnerSep;
-    tikz::Value outerSep = 0.5_pt; // 0.5 \pgflinewidth
-    tikz::Value minimumHeight = 0.0_cm;
-    tikz::Value minimumWidth = 0.0_cm;
+    const StylePrivate * parent() const
+    {
+        const auto style = parentStyle.entity<Style>();
+        return style ? style->d.get() : nullptr;
+    }
 };
 
 Style::Style()
@@ -143,7 +171,7 @@ Style::~Style()
 {
     // unregister all child styles
     for (const Uid & styleUid : std::as_const(d->children)) {
-        styleUid.entity<Style>()->setParentStyle(d->parentStyle);
+        styleUid.entity<Style>()->applyParentStyle(d->parentStyle);
     }
     Q_ASSERT(d->children.size() == 0);
 
@@ -151,7 +179,7 @@ Style::~Style()
     disconnect(this, SIGNAL(changed()), nullptr, nullptr);
 
     // now: remove from parent's child list, if needed
-    setParentStyle(Uid());
+    applyParentStyle(Uid());
 }
 
 tikz::EntityType Style::entityType() const
@@ -165,42 +193,44 @@ bool Style::accept(Visitor & visitor)
     return true;
 }
 
-void Style::setStyle(const Style * other)
+void Style::applyProperty(const QString & name, const QVariant & value)
 {
-    if (this == other) {
+    if (name == "parentStyle") {
+        applyParentStyle(value.value<Uid>());
         return;
     }
 
-    // start configuration
-    ConfigTransaction transaction(this);
-
-    // backup properties not to copy
-    Uid parent = d->parentStyle;
-
-    // perform copy of properties
-    *d = *other->d;
-
-    // restore persistent properties
-    d->parentStyle = parent;
-}
-
-void Style::applyProperty(const QString & name, const QVariant & value)
-{
-    if (metaObject()->indexOfProperty(name.toLatin1().constData()) < staticMetaObject.propertyOffset()) {
+    const int key = styleKey(name);
+    if (key < 0) {
         Entity::applyProperty(name, value);
         return;
     }
 
-    // TODO: the setters of Style do not create undo items yet, so they can be used here
-    bool ok = false;
+    // always store the type of the property, e.g. an enum instead of an int
+    QVariant newValue = value;
     if (value.isValid()) {
-        ok = setProperty(name.toLatin1().constData(), value);
-    } else {
-        const QString resetFunction = propertyManager().info(name).resetFunction();
-        ok = QMetaObject::invokeMethod(this, resetFunction.toLatin1().constData(), Qt::DirectConnection);
+        const int index = staticMetaObject.indexOfProperty(s_names[key]);
+        const bool ok = newValue.convert(staticMetaObject.property(index).metaType());
+        Q_ASSERT(ok);
+        if (!ok) {
+            return;
+        }
     }
-    if (!ok) {
-        qWarning() << "Unable to change property" << name << "to" << value;
+
+    ConfigTransaction transaction(this);
+    d->values[key] = newValue;
+}
+
+QVariant Style::rawProperty(const QString & name) const
+{
+    const int key = styleKey(name);
+    return key < 0 ? Entity::rawProperty(name) : d->values[key];
+}
+
+void Style::setValue(int key, const QVariant & value)
+{
+    if (d->values[key] != value) {
+        changeProperty(s_names[key], value);
     }
 }
 
@@ -213,96 +243,96 @@ void Style::loadData(const QJsonObject & json)
     }
 
     if (json.contains("penColor")) {
-        setPenColor(json["penColor"].toString());
+        d->values[PenColorKey] = QVariant::fromValue(QColor(json["penColor"].toString()));
     }
 
     if (json.contains("fillColor")) {
-        setFillColor(json["fillColor"].toString());
+        d->values[FillColorKey] = QVariant::fromValue(QColor(json["fillColor"].toString()));
     }
 
     if (json.contains("penOpacity")) {
-        setPenOpacity(json["penOpacity"].toDouble());
+        d->values[PenOpacityKey] = json["penOpacity"].toDouble();
     }
 
     if (json.contains("fillOpacity")) {
-        setFillOpacity(json["fillOpacity"].toDouble());
+        d->values[FillOpacityKey] = json["fillOpacity"].toDouble();
     }
 
     if (json.contains("penStyle")) {
-        setPenStyle(toEnum<PenStyle>(json["penStyle"].toString()));
+        d->values[PenStyleKey] = QVariant::fromValue(toEnum<PenStyle>(json["penStyle"].toString()));
     }
 
     if (json.contains("lineWidth")) {
-        setLineWidth(Value::fromString(json["lineWidth"].toString()));
+        d->values[LineWidthKey] = QVariant::fromValue(Value::fromString(json["lineWidth"].toString()));
     }
     // FIXME line type, inner line type?
 
     if (json.contains("doubleLine")) {
-        setDoubleLine(json["doubleLine"].toBool());
+        d->values[DoubleLineKey] = json["doubleLine"].toBool();
     }
 
     if (json.contains("innerLineWidth")) {
-        setInnerLineWidth(Value::fromString(json["innerLineWidth"].toString()));
+        d->values[InnerLineWidthKey] = QVariant::fromValue(Value::fromString(json["innerLineWidth"].toString()));
     }
 
     if (json.contains("innerLineColor")) {
-        setInnerLineColor(json["innerLineColor"].toString());
+        d->values[InnerLineColorKey] = QVariant::fromValue(QColor(json["innerLineColor"].toString()));
     }
 
     if (json.contains("rotation")) {
-        setRotation(json["rotation"].toDouble());
+        d->values[RotationKey] = json["rotation"].toDouble();
     }
 
     if (json.contains("radiusX")) {
-        setRadiusX(tikz::Value::fromString(json["radiusX"].toString()));
+        d->values[RadiusXKey] = QVariant::fromValue(tikz::Value::fromString(json["radiusX"].toString()));
     }
 
     if (json.contains("radiusY")) {
-        setRadiusY(tikz::Value::fromString(json["radiusY"].toString()));
+        d->values[RadiusYKey] = QVariant::fromValue(tikz::Value::fromString(json["radiusY"].toString()));
     }
 
     if (json.contains("arrowTail")) {
-        setArrowTail(toEnum<Arrow>(json["arrowTail"].toString()));
+        d->values[ArrowTailKey] = QVariant::fromValue(toEnum<Arrow>(json["arrowTail"].toString()));
     }
 
     if (json.contains("arrowHead")) {
-        setArrowHead(toEnum<Arrow>(json["arrowHead"].toString()));
+        d->values[ArrowHeadKey] = QVariant::fromValue(toEnum<Arrow>(json["arrowHead"].toString()));
     }
 
     if (json.contains("shortenStart")) {
-        setShortenStart(tikz::Value::fromString(json["shortenStart"].toString()));
+        d->values[ShortenStartKey] = QVariant::fromValue(tikz::Value::fromString(json["shortenStart"].toString()));
     }
 
     if (json.contains("shortenEnd")) {
-        setShortenEnd(tikz::Value::fromString(json["shortenEnd"].toString()));
+        d->values[ShortenEndKey] = QVariant::fromValue(tikz::Value::fromString(json["shortenEnd"].toString()));
     }
 
     if (json.contains("textAlign")) {
-        setTextAlign(toEnum<TextAlignment>(json["textAlign"].toString()));
+        d->values[TextAlignKey] = QVariant::fromValue(toEnum<TextAlignment>(json["textAlign"].toString()));
     }
 
     if (json.contains("textOpacity")) {
-        setTextOpacity(json["textOpacity"].toDouble());
+        d->values[TextOpacityKey] = json["textOpacity"].toDouble();
     }
 
     if (json.contains("shape")) {
-        setShape(toEnum<Shape>(json["shape"].toString()));
+        d->values[ShapeKey] = QVariant::fromValue(toEnum<Shape>(json["shape"].toString()));
     }
 
     if (json.contains("minimumWidth")) {
-        setMinimumWidth(tikz::Value::fromString(json["minimumWidth"].toString()));
+        d->values[MinimumWidthKey] = QVariant::fromValue(tikz::Value::fromString(json["minimumWidth"].toString()));
     }
 
     if (json.contains("minimumHeight")) {
-        setMinimumHeight(tikz::Value::fromString(json["minimumHeight"].toString()));
+        d->values[MinimumHeightKey] = QVariant::fromValue(tikz::Value::fromString(json["minimumHeight"].toString()));
     }
 
     if (json.contains("innerSep")) {
-        setInnerSep(tikz::Value::fromString(json["innerSep"].toString()));
+        d->values[InnerSepKey] = QVariant::fromValue(tikz::Value::fromString(json["innerSep"].toString()));
     }
 
     if (json.contains("outerSep")) {
-        setOuterSep(tikz::Value::fromString(json["outerSep"].toString()));
+        d->values[OuterSepKey] = QVariant::fromValue(tikz::Value::fromString(json["outerSep"].toString()));
     }
 }
 
@@ -416,6 +446,13 @@ Uid Style::parentStyle() const
 
 void Style::setParentStyle(const Uid & parentUid)
 {
+    if (uid().isValid() && d->parentStyle != parentUid) {
+        changeProperty("parentStyle", QVariant::fromValue(parentUid));
+    }
+}
+
+void Style::applyParentStyle(const Uid & parentUid)
+{
     if (!uid().isValid()) {
         return;
     }
@@ -447,55 +484,24 @@ bool Style::hasChildStyles() const
     return d->children.size() > 0;
 }
 
-void Style::addProperty(const QString & property)
-{
-    d->properties.insert(property);
-}
-
-void Style::removeProperty(const QString & property)
-{
-    d->properties.remove(property);
-}
-
-bool Style::propertySet(const QString & property) const
-{
-    return d->properties.contains(property);
-}
-
 PenStyle Style::penStyle() const
 {
-    if (propertySet(s_penStyle)) {
-        return d->penStyle;
-    }
-
-    if (parentStyle().isValid()) {
-        return parentStyle().entity<Style>()->penStyle();
-    }
-
-    return tikz::PenStyle::SolidLine;
+    return d->value<PenStyle>(PenStyleKey, PenStyle::SolidLine);
 }
 
 bool Style::penStyleSet() const
 {
-    return propertySet(s_penStyle);
+    return d->isSet(PenStyleKey);
 }
 
 void Style::setPenStyle(tikz::PenStyle style)
 {
-    if (!propertySet(s_penStyle) || d->penStyle != style) {
-        ConfigTransaction transaction(this);
-        addProperty(s_penStyle);
-        d->penStyle = style;
-    }
+    setValue(PenStyleKey, QVariant::fromValue(style));
 }
 
 void Style::unsetPenStyle()
 {
-    if (propertySet(s_penStyle)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_penStyle);
-        d->penStyle = tikz::PenStyle::SolidLine;
-    }
+    setValue(PenStyleKey, QVariant());
 }
 
 tikz::Value Style::penWidth() const
@@ -511,797 +517,450 @@ tikz::Value Style::penWidth() const
 
 bool Style::lineWidthSet() const
 {
-    return propertySet(s_lineWidth);
+    return d->isSet(LineWidthKey);
 }
 
 void Style::setLineWidth(const tikz::Value & width)
 {
-    if (!propertySet(s_lineWidth)
-        || d->lineWidth != width
-    ) {
-        ConfigTransaction transaction(this);
-        addProperty(s_lineWidth);
-        d->lineWidth = width;
-    }
+    setValue(LineWidthKey, QVariant::fromValue(width));
 }
 
 tikz::Value Style::lineWidth() const
 {
-    if (propertySet(s_lineWidth)) {
-        return d->lineWidth;
-    }
-
-    if (parentStyle().isValid()) {
-        return parentStyle().entity<Style>()->lineWidth();
-    }
-
-    return tikz::Value::semiThick();
+    return d->value<Value>(LineWidthKey, Value::semiThick());
 }
 
 void Style::unsetLineWidth()
 {
-    if (propertySet(s_lineWidth)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_lineWidth);
-        d->lineWidth = tikz::Value::semiThick();
-    }
+    setValue(LineWidthKey, QVariant());
 }
 
 bool Style::doubleLine() const
 {
-    if (propertySet(s_doubleLine)) {
-        return d->doubleLine;
-    }
-
-    if (parentStyle().isValid()) {
-        return parentStyle().entity<Style>()->doubleLine();
-    }
-
-    return false;
+    return d->value<bool>(DoubleLineKey, false);
 }
 
 bool Style::doubleLineSet() const
 {
-    return propertySet(s_doubleLine);
+    return d->isSet(DoubleLineKey);
 }
 
 void Style::setDoubleLine(bool enabled)
 {
-    if (!propertySet(s_doubleLine) || d->doubleLine != enabled) {
-        ConfigTransaction transaction(this);
-        addProperty(s_doubleLine);
-        d->doubleLine = enabled;
-    }
+    setValue(DoubleLineKey, QVariant::fromValue(enabled));
 }
 
 void Style::unsetDoubleLine()
 {
-    if (propertySet(s_doubleLine)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_doubleLine);
-        d->doubleLine = false;
-    }
+    setValue(DoubleLineKey, QVariant());
 }
 
 tikz::Value Style::innerLineWidth() const
 {
-    if (propertySet(s_innerLineWidth)) {
-        return d->innerLineWidth;
+    if (d->isSet(InnerLineWidthKey)) {
+        return d->values[InnerLineWidthKey].value<Value>();
     }
 
-    if (parentStyle().isValid() && parentStyle().entity<Style>()->doubleLine()) {
-        return parentStyle().entity<Style>()->innerLineWidth();
-    }
-
-    return tikz::Value::semiThick();
+    // the inner line width of the parent only matters, if it has double lines
+    const auto parent = parentStyle().entity<Style>();
+    return parent && parent->doubleLine() ? parent->innerLineWidth() : Value::semiThick();
 }
 
 bool Style::innerLineWidthSet() const
 {
-    return propertySet(s_innerLineWidth);
+    return d->isSet(InnerLineWidthKey);
 }
 
 void Style::setInnerLineWidth(const tikz::Value & width)
 {
-    if (!propertySet(s_innerLineWidth) || d->innerLineWidth != width) {
-        ConfigTransaction transaction(this);
-        addProperty(s_innerLineWidth);
-        d->innerLineWidth = width;
-    }
+    setValue(InnerLineWidthKey, QVariant::fromValue(width));
 }
 
 void Style::unsetInnerLineWidth()
 {
-    if (propertySet(s_innerLineWidth)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_innerLineWidth);
-        d->innerLineWidth = tikz::Value::semiThick();
-    }
+    setValue(InnerLineWidthKey, QVariant());
 }
 
 qreal Style::penOpacity() const
 {
-    if (propertySet(s_penOpacity)) {
-        return d->penOpacity;
-    }
-
-    if (parentStyle().isValid()) {
-        return parentStyle().entity<Style>()->penOpacity();
-    }
-
-    return 1.0;
+    return d->value<qreal>(PenOpacityKey, 1.0);
 }
 
 void Style::setPenOpacity(qreal opacity)
 {
-    if (!propertySet(s_penOpacity) || d->penOpacity != opacity) {
-        ConfigTransaction transaction(this);
-        addProperty(s_penOpacity);
-        d->penOpacity = opacity;
-    }
+    setValue(PenOpacityKey, QVariant::fromValue(opacity));
 }
 
 bool Style::penOpacitySet() const
 {
-    return propertySet(s_penOpacity);
+    return d->isSet(PenOpacityKey);
 }
 
 void Style::unsetPenOpacity()
 {
-    if (propertySet(s_penOpacity)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_penOpacity);
-        d->penOpacity = 1.0;
-    }
+    setValue(PenOpacityKey, QVariant());
 }
 
 qreal Style::fillOpacity() const
 {
-    if (propertySet(s_fillOpacity)) {
-        return d->fillOpacity;
-    }
-
-    if (parentStyle().isValid()) {
-        return parentStyle().entity<Style>()->fillOpacity();
-    }
-
-    return 1.0;
+    return d->value<qreal>(FillOpacityKey, 1.0);
 }
 
 bool Style::fillOpacitySet() const
 {
-    return propertySet(s_fillOpacity);
+    return d->isSet(FillOpacityKey);
 }
 
 void Style::setFillOpacity(qreal opacity)
 {
-    if (!propertySet(s_fillOpacity) || d->fillOpacity != opacity) {
-        ConfigTransaction transaction(this);
-        addProperty(s_fillOpacity);
-        d->fillOpacity = opacity;
-    }
+    setValue(FillOpacityKey, QVariant::fromValue(opacity));
 }
 
 void Style::unsetFillOpacity()
 {
-    if (propertySet(s_fillOpacity)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_fillOpacity);
-        d->fillOpacity = 1.0;
-    }
+    setValue(FillOpacityKey, QVariant());
 }
 
 QColor Style::penColor() const
 {
-    if (propertySet(s_penColor)) {
-        return d->penColor;
-    }
-
-    if (parentStyle().isValid()) {
-        return parentStyle().entity<Style>()->penColor();
-    }
-
-    return Qt::black;
+    return d->value<QColor>(PenColorKey, Qt::black);
 }
 
 bool Style::penColorSet() const
 {
-    return propertySet(s_penColor);
+    return d->isSet(PenColorKey);
 }
 
 QColor Style::innerLineColor() const
 {
-    if (propertySet(s_innerLineColor)) {
-        return d->innerLineColor;
-    }
-
-    if (parentStyle().isValid()) {
-        return parentStyle().entity<Style>()->innerLineColor();
-    }
-
-    return Qt::white;
+    return d->value<QColor>(InnerLineColorKey, Qt::white);
 }
 
 bool Style::innerLineColorSet() const
 {
-    return propertySet(s_innerLineColor);
+    return d->isSet(InnerLineColorKey);
 }
 
 QColor Style::fillColor() const
 {
-    if (propertySet(s_fillColor)) {
-        return d->fillColor;
-    }
-
-    if (parentStyle().isValid()) {
-        return parentStyle().entity<Style>()->fillColor();
-    }
-
-    return Qt::transparent;
+    return d->value<QColor>(FillColorKey, Qt::transparent);
 }
 
 bool Style::fillColorSet() const
 {
-    return propertySet(s_fillColor);
+    return d->isSet(FillColorKey);
 }
 
 void Style::setPenColor(const QColor & color)
 {
-    if (!propertySet(s_penColor) || d->penColor != color) {
-        ConfigTransaction transaction(this);
-        addProperty(s_penColor);
-        d->penColor = color;
-    }
+    setValue(PenColorKey, QVariant::fromValue(color));
 }
 
 void Style::unsetPenColor()
 {
-    if (propertySet(s_penColor)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_penColor);
-        d->penColor = Qt::black;
-    }
+    setValue(PenColorKey, QVariant());
 }
 
 void Style::setInnerLineColor(const QColor & color)
 {
-    if (!propertySet(s_innerLineColor) || d->innerLineColor != color) {
-        ConfigTransaction transaction(this);
-        addProperty(s_innerLineColor);
-        d->innerLineColor = color;
-    }
+    setValue(InnerLineColorKey, QVariant::fromValue(color));
 }
 
 void Style::unsetInnerLineColor()
 {
-    if (propertySet(s_innerLineColor)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_innerLineColor);
-        d->innerLineColor = Qt::white;
-    }
+    setValue(InnerLineColorKey, QVariant());
 }
 
 void Style::setFillColor(const QColor & color)
 {
-    if (!propertySet(s_fillColor) || d->fillColor != color) {
-        ConfigTransaction transaction(this);
-        addProperty(s_fillColor);
-        d->fillColor = color;
-    }
+    setValue(FillColorKey, QVariant::fromValue(color));
 }
 
 void Style::unsetFillColor()
 {
-    if (propertySet(s_fillColor)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_fillColor);
-        d->fillColor = Qt::transparent;
-    }
+    setValue(FillColorKey, QVariant());
 }
 
 qreal Style::rotation() const
 {
-    if (propertySet(s_rotation)) {
-        return d->rotation;
-    }
-
-    if (parentStyle().isValid()) {
-        return parentStyle().entity<Style>()->rotation();
-    }
-
-    return 0.0;
+    return d->value<qreal>(RotationKey, 0.0);
 }
 
 bool Style::rotationSet() const
 {
-    return propertySet(s_rotation);
+    return d->isSet(RotationKey);
 }
 
 void Style::setRotation(qreal angle)
 {
-    if (!propertySet(s_rotation) || d->rotation != angle) {
-        ConfigTransaction transaction(this);
-        addProperty(s_rotation);
-        d->rotation = angle;
-    }
+    setValue(RotationKey, QVariant::fromValue(angle));
 }
 
 void Style::unsetRotation()
 {
-    if (propertySet(s_rotation)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_rotation);
-        d->rotation = 0.0;
-    }
+    setValue(RotationKey, QVariant());
 }
 
 tikz::Value Style::radiusX() const
 {
-    if (propertySet(s_radiusX)) {
-        return d->radiusX;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->radiusX();
-    }
-
-    return 0.0_cm;
+    return d->value<Value>(RadiusXKey, 0.0_cm);
 }
 
 tikz::Value Style::radiusY() const
 {
-    if (propertySet(s_radiusY)) {
-        return d->radiusY;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->radiusY();
-    }
-
-    return 0.0_cm;
+    return d->value<Value>(RadiusYKey, 0.0_cm);
 }
 
 bool Style::radiusXSet() const
 {
-    return propertySet(s_radiusX);
+    return d->isSet(RadiusXKey);
 }
 
 bool Style::radiusYSet() const
 {
-    return propertySet(s_radiusY);
+    return d->isSet(RadiusYKey);
 }
 
 void Style::setRadiusX(const tikz::Value & xradius)
 {
-    if (!propertySet(s_radiusX) || d->radiusX != xradius) {
-        ConfigTransaction transaction(this);
-        addProperty(s_radiusX);
-        d->radiusX = xradius;
-    }
+    setValue(RadiusXKey, QVariant::fromValue(xradius));
 }
 
 void Style::setRadiusY(const tikz::Value & yradius)
 {
-    if (!propertySet(s_radiusY) || d->radiusY != yradius) {
-        ConfigTransaction transaction(this);
-        addProperty(s_radiusY);
-        d->radiusY = yradius;
-    }
+    setValue(RadiusYKey, QVariant::fromValue(yradius));
 }
 
 void Style::unsetRadiusX()
 {
-    if (propertySet(s_radiusX)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_radiusX);
-        d->radiusX = 0.0_cm;
-    }
+    setValue(RadiusXKey, QVariant());
 }
 
 void Style::unsetRadiusY()
 {
-    if (propertySet(s_radiusY)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_radiusY);
-        d->radiusY = 0.0_cm;
-    }
+    setValue(RadiusYKey, QVariant());
 }
 
 Arrow Style::arrowTail() const
 {
-    if (propertySet(s_arrowTail)) {
-        return d->arrowTail;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->arrowTail();
-    }
-
-    return tikz::Arrow::NoArrow;
+    return d->value<Arrow>(ArrowTailKey, Arrow::NoArrow);
 }
 
 bool Style::arrowTailSet() const
 {
-    return propertySet(s_arrowTail);
+    return d->isSet(ArrowTailKey);
 }
 
 Arrow Style::arrowHead() const
 {
-    if (propertySet(s_arrowHead)) {
-        return d->arrowHead;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->arrowHead();
-    }
-
-    return tikz::Arrow::NoArrow;
+    return d->value<Arrow>(ArrowHeadKey, Arrow::NoArrow);
 }
 
 bool Style::arrowHeadSet() const
 {
-    return propertySet(s_arrowHead);
+    return d->isSet(ArrowHeadKey);
 }
 
 void Style::setArrowTail(tikz::Arrow tail)
 {
-    if (!propertySet(s_arrowTail) || d->arrowTail != tail) {
-        ConfigTransaction transaction(this);
-        addProperty(s_arrowTail);
-        d->arrowTail = tail;
-    }
+    setValue(ArrowTailKey, QVariant::fromValue(tail));
 }
 
 void Style::setArrowHead(tikz::Arrow head)
 {
-    if (!propertySet(s_arrowHead) || d->arrowHead != head) {
-        ConfigTransaction transaction(this);
-        addProperty(s_arrowHead);
-        d->arrowHead = head;
-    }
+    setValue(ArrowHeadKey, QVariant::fromValue(head));
 }
 
 void Style::unsetArrowTail()
 {
-    if (propertySet(s_arrowTail)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_arrowTail);
-        d->arrowTail = tikz::Arrow::NoArrow;
-    }
+    setValue(ArrowTailKey, QVariant());
 }
 
 void Style::unsetArrowHead()
 {
-    if (propertySet(s_arrowHead)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_arrowHead);
-        d->arrowHead = tikz::Arrow::NoArrow;
-    }
+    setValue(ArrowHeadKey, QVariant());
 }
 
 tikz::Value Style::shortenStart() const
 {
-    if (propertySet(s_shortenStart)) {
-        return d->shortenStart;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->shortenStart();
-    }
-
-    return 0.0_cm;
+    return d->value<Value>(ShortenStartKey, 0.0_cm);
 }
 
 bool Style::shortenStartSet() const
 {
-    return propertySet(s_shortenStart);
+    return d->isSet(ShortenStartKey);
 }
 
 tikz::Value Style::shortenEnd() const
 {
-    if (propertySet(s_shortenEnd)) {
-        return d->shortenEnd;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->shortenEnd();
-    }
-
-    return 0.0_cm;
+    return d->value<Value>(ShortenEndKey, 0.0_cm);
 }
 
 bool Style::shortenEndSet() const
 {
-    return propertySet(s_shortenEnd);
+    return d->isSet(ShortenEndKey);
 }
 
 void Style::setShortenStart(const tikz::Value & shorten)
 {
-    if (!propertySet(s_shortenStart) || d->shortenStart != shorten) {
-        ConfigTransaction transaction(this);
-        addProperty(s_shortenStart);
-        d->shortenStart = shorten;
-    }
+    setValue(ShortenStartKey, QVariant::fromValue(shorten));
 }
 
 void Style::setShortenEnd(const tikz::Value & shorten)
 {
-    if (!propertySet(s_shortenEnd) || d->shortenEnd != shorten) {
-        ConfigTransaction transaction(this);
-        addProperty(s_shortenEnd);
-        d->shortenEnd = shorten;
-    }
+    setValue(ShortenEndKey, QVariant::fromValue(shorten));
 }
 
 void Style::unsetShortenStart()
 {
-    if (propertySet(s_shortenStart)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_shortenStart);
-        d->shortenStart = 0.0_cm;
-    }
+    setValue(ShortenStartKey, QVariant());
 }
 
 void Style::unsetShortenEnd()
 {
-    if (propertySet(s_shortenEnd)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_shortenEnd);
-        d->shortenEnd = 0.0_cm;
-    }
+    setValue(ShortenEndKey, QVariant());
 }
 
 TextAlignment Style::textAlign() const
 {
-    if (propertySet(s_align)) {
-        return d->textAlign;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->textAlign();
-    }
-
-    return d->textAlign;
+    return d->value<TextAlignment>(TextAlignKey, TextAlignment::AlignCenter);
 }
 
 bool Style::textAlignSet() const
 {
-    return propertySet(s_align);
+    return d->isSet(TextAlignKey);
 }
 
 void Style::setTextAlign(tikz::TextAlignment align)
 {
-    if (!propertySet(s_align) || d->textAlign != align) {
-        ConfigTransaction transaction(this);
-        addProperty(s_align);
-        d->textAlign = align;
-    }
+    setValue(TextAlignKey, QVariant::fromValue(align));
 }
 
 void Style::unsetTextAlign()
 {
-    if (propertySet(s_align)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_align);
-        d->textAlign = TextAlignment::AlignCenter;
-    }
+    setValue(TextAlignKey, QVariant());
 }
 
 qreal Style::textOpacity() const
 {
     // same as TikZ: an inherited text opacity has precedence over the own fill opacity
-    for (const Style * style = this; style; style = style->parentStyle().entity<Style>()) {
-        if (style->textOpacitySet()) {
-            return style->d->textOpacity;
-        }
-    }
-
-    return fillOpacity();
+    return d->value<qreal>(TextOpacityKey, fillOpacity());
 }
 
 bool Style::textOpacitySet() const
 {
-    return propertySet(s_textOpacity);
+    return d->isSet(TextOpacityKey);
 }
 
 void Style::setTextOpacity(qreal opacity)
 {
-    if (!propertySet(s_textOpacity) || d->textOpacity != opacity) {
-        ConfigTransaction transaction(this);
-        addProperty(s_textOpacity);
-        d->textOpacity = opacity;
-    }
+    setValue(TextOpacityKey, QVariant::fromValue(opacity));
 }
 
 void Style::unsetTextOpacity()
 {
-    if (propertySet(s_textOpacity)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_textOpacity);
-        d->textOpacity = 1.0;
-    }
+    setValue(TextOpacityKey, QVariant());
 }
 
 Shape Style::shape() const
 {
-    if (propertySet(s_shape)) {
-        return d->shape;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->shape();
-    }
-
-    return Shape::ShapeRectangle;
+    return d->value<Shape>(ShapeKey, Shape::ShapeRectangle);
 }
 
 bool Style::shapeSet() const
 {
-    return propertySet(s_shape);
+    return d->isSet(ShapeKey);
 }
 
 void Style::setShape(tikz::Shape shape)
 {
-    if (!propertySet(s_shape) || d->shape != shape) {
-        ConfigTransaction transaction(this);
-        addProperty(s_shape);
-        d->shape = shape;
-    }
+    setValue(ShapeKey, QVariant::fromValue(shape));
 }
 
 void Style::unsetShape()
 {
-    if (propertySet(s_shape)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_shape);
-        d->shape = Shape::ShapeRectangle;
-    }
+    setValue(ShapeKey, QVariant());
 }
 
 void Style::setInnerSep(const tikz::Value & sep)
 {
-    if (!propertySet(s_innerSep) || d->innerSep != sep) {
-        ConfigTransaction transaction(this);
-        addProperty(s_innerSep);
-        d->innerSep = sep;
-    }
+    setValue(InnerSepKey, QVariant::fromValue(sep));
 }
 
 bool Style::innerSepSet() const
 {
-    return propertySet(s_innerSep);
+    return d->isSet(InnerSepKey);
 }
 
 tikz::Value Style::innerSep() const
 {
-    auto style = parentStyle().entity<Style>();
-    if (!propertySet(s_innerSep) && style) {
-        return style->innerSep();
-    }
-    return d->innerSep;
+    return d->value<Value>(InnerSepKey, s_defaultInnerSep);
 }
 
 void Style::setOuterSep(const tikz::Value & sep)
 {
-    if (!propertySet(s_outerSep) || d->outerSep != sep) {
-        ConfigTransaction transaction(this);
-        addProperty(s_outerSep);
-        d->outerSep = sep;
-    }
+    setValue(OuterSepKey, QVariant::fromValue(sep));
 }
 
 bool Style::outerSepSet() const
 {
-    return propertySet(s_outerSep);
+    return d->isSet(OuterSepKey);
 }
 
 tikz::Value Style::outerSep() const
 {
-    if (!propertySet(s_outerSep)) {
-        // same as TikZ: for double lines, this is the width of one line only
-        return 0.5 * lineWidth();
-    }
-    return d->outerSep;
+    // not inherited, same as TikZ: for double lines, this is the width of one line only
+    return d->isSet(OuterSepKey) ? d->values[OuterSepKey].value<Value>() : 0.5 * lineWidth();
 }
 
 void Style::unsetInnerSep()
 {
-    if (propertySet(s_innerSep)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_innerSep);
-        d->innerSep = s_defaultInnerSep;
-    }
+    setValue(InnerSepKey, QVariant());
 }
 
 void Style::unsetOuterSep()
 {
-    if (propertySet(s_outerSep)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_outerSep);
-        d->outerSep = 3.0_pt; //FIXME: 0.3333em
-    }
+    setValue(OuterSepKey, QVariant());
 }
 
 tikz::Value Style::minimumHeight() const
 {
-    if (propertySet(s_minimumHeight)) {
-        return d->minimumHeight;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->minimumHeight();
-    }
-
-    return 0.0_cm;
+    return d->value<Value>(MinimumHeightKey, 0.0_cm);
 }
 
 bool Style::minimumHeightSet() const
 {
-    return propertySet(s_minimumHeight);
+    return d->isSet(MinimumHeightKey);
 }
 
 tikz::Value Style::minimumWidth() const
 {
-    if (propertySet(s_minimumWidth)) {
-        return d->minimumWidth;
-    }
-
-    auto style = parentStyle().entity<Style>();
-    if (style) {
-        return style->minimumWidth();
-    }
-
-    return 0.0_cm;
+    return d->value<Value>(MinimumWidthKey, 0.0_cm);
 }
 
 bool Style::minimumWidthSet() const
 {
-    return propertySet(s_minimumWidth);
+    return d->isSet(MinimumWidthKey);
 }
 
 void Style::setMinimumHeight(const tikz::Value & height)
 {
-    if (!propertySet(s_minimumHeight) || d->minimumHeight != height) {
-        ConfigTransaction transaction(this);
-        addProperty(s_minimumHeight);
-        d->minimumHeight = height;
-    }
+    setValue(MinimumHeightKey, QVariant::fromValue(height));
 }
 
 void Style::setMinimumWidth(const tikz::Value & width)
 {
-    if (!propertySet(s_minimumWidth) || d->minimumWidth != width) {
-        ConfigTransaction transaction(this);
-        addProperty(s_minimumWidth);
-        d->minimumWidth = width;
-    }
+    setValue(MinimumWidthKey, QVariant::fromValue(width));
 }
 
 void Style::unsetMinimumHeight()
 {
-    if (propertySet(s_minimumHeight)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_minimumHeight);
-        d->minimumHeight = 0.0_cm;
-    }
+    setValue(MinimumHeightKey, QVariant());
 }
 
 void Style::unsetMinimumWidth()
 {
-    if (propertySet(s_minimumWidth)) {
-        ConfigTransaction transaction(this);
-        removeProperty(s_minimumWidth);
-        d->minimumWidth = 0.0_cm;
-    }
+    setValue(MinimumWidthKey, QVariant());
 }
 
 

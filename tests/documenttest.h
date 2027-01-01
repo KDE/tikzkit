@@ -23,6 +23,9 @@ private Q_SLOTS:
     void testTextOpacity();
     void testSingleUndoItem();
     void testSettersCreateUndoItems();
+    void testStyleProperties_data();
+    void testStyleProperties();
+    void testStyleWithoutDocument();
     void testLoadCreatesNoUndoItems();
     void testUndoInTransaction();
     void testCancelTransaction();

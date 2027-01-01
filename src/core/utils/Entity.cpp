@@ -72,7 +72,11 @@ void Entity::unsetObjectName()
 
 void Entity::changeProperty(const QString & name, const QVariant & value)
 {
-    document()->addUndoItem(new UndoSetProperty(uid(), name, value));
+    if (document()) {
+        document()->addUndoItem(new UndoSetProperty(uid(), name, value));
+    } else {
+        applyProperty(name, value);
+    }
 }
 
 void Entity::applyProperty(const QString & name, const QVariant & value)
@@ -83,6 +87,11 @@ void Entity::applyProperty(const QString & name, const QVariant & value)
         // unknown property
         Q_ASSERT(false);
     }
+}
+
+QVariant Entity::rawProperty(const QString & name) const
+{
+    return property(name.toLatin1().constData());
 }
 
 void Entity::load(const QJsonObject & json)

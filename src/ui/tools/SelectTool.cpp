@@ -24,7 +24,6 @@
 #include <tikz/core/Path.h>
 #include <tikz/core/Transaction.h>
 #include <tikz/core/Style.h>
-#include <tikz/core/UndoSetProperty.h>
 #include "Document.h"
 
 #include <QKeyEvent>
@@ -32,11 +31,6 @@
 
 namespace tikz {
 namespace ui {
-
-static void setProp(const tikz::core::Uid & entity, const QString & key, const QVariant & value)
-{
-    entity.document()->addUndoItem(new tikz::core::UndoSetProperty(entity, key, value));
-}
 
 SelectTool::SelectTool(tikz::ui::Document * doc, TikzScene * scene)
     : AbstractTool(doc, scene)
@@ -60,17 +54,17 @@ void SelectTool::keyPressEvent(QKeyEvent * event)
         tikz::core::Transaction transaction(document(), QStringLiteral("Create Node"));
         tikz::ui::NodeItem * node = document()->createNodeItem();
         node->setPos(tikz::Pos(0, 0));
-        setProp(node->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeRectangle));
-        setProp(node->style()->uid(), "minimumWidth", 4.0_mm);
-        setProp(node->style()->uid(), "minimumHeight", 4.0_mm);
+        node->style()->setShape(tikz::Shape::ShapeRectangle);
+        node->style()->setMinimumWidth(4.0_mm);
+        node->style()->setMinimumHeight(4.0_mm);
     }
 
     if (event->key() == Qt::Key_M) {
         tikz::core::Transaction transaction(document(), QStringLiteral("Create Node"));
         tikz::ui::NodeItem * node = document()->createNodeItem();
         node->setPos(tikz::Pos(0, 0));
-        setProp(node->style()->uid(), "minimumWidth", 4.0_mm);
-        setProp(node->style()->uid(), "minimumHeight", 4.0_mm);
+        node->style()->setMinimumWidth(4.0_mm);
+        node->style()->setMinimumHeight(4.0_mm);
         node->node()->setText("x");
     }
 
@@ -81,29 +75,26 @@ void SelectTool::keyPressEvent(QKeyEvent * event)
         const tikz::Pos end(1, 0, tikz::Unit::Centimeter);
         data.segments.push_back(tikz::core::LineSegment{tikz::core::MetaPos(end.toString(), document())});
         path->path()->setData(data);
-        setProp(path->path()->styleUid(), "arrowHead", QVariant::fromValue(tikz::Arrow::ToArrow));
+        path->path()->style()->setArrowHead(tikz::Arrow::ToArrow);
     }
 
     if (event->key() == Qt::Key_C) {
         tikz::core::Transaction transaction(document(), QStringLiteral("Create Ellipse"));
         tikz::ui::NodeItem * node = document()->createNodeItem();
         node->setPos(tikz::Pos(0, 0));
-        setProp(node->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeEllipse));
-        setProp(node->style()->uid(), "minimumWidth", 4.0_mm);
-        setProp(node->style()->uid(), "minimumHeight", 4.0_mm);
+        node->style()->setShape(tikz::Shape::ShapeEllipse);
+        node->style()->setMinimumWidth(4.0_mm);
+        node->style()->setMinimumHeight(4.0_mm);
     }
 
     if (event->key() == Qt::Key_V) {
         tikz::core::Transaction transaction(document(), QStringLiteral("Create Ellipse"));
         tikz::ui::NodeItem * node = document()->createNodeItem();
         node->setPos(tikz::Pos(0, 0));
-        tikz::core::Style ns;
-        ns.setStyle(node->node()->style());
-        ns.setFillColor(Qt::black);
-        setProp(node->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeEllipse));
-        setProp(node->style()->uid(), "minimumWidth", 1.0_mm);
-        setProp(node->style()->uid(), "minimumHeight", 1.0_mm);
-        setProp(node->style()->uid(), "innerSep", 0.0_mm);
+        node->style()->setShape(tikz::Shape::ShapeEllipse);
+        node->style()->setMinimumWidth(1.0_mm);
+        node->style()->setMinimumHeight(1.0_mm);
+        node->style()->setInnerSep(0.0_mm);
     }
 }
 

@@ -5,6 +5,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
+#include <QMetaProperty>
 #include <QTemporaryDir>
 #include <QUndoStack>
 #include <QUrl>
@@ -430,6 +431,115 @@ void DocumentTest::testSettersCreateUndoItems()
     doc.redo();
     QCOMPARE(path->style(), style);
     QCOMPARE(doc.historyModel()->rowCount(), 7);
+}
+
+void DocumentTest::testStyleProperties_data()
+{
+    using namespace tikz;
+
+    // for each property a value that differs from the default value
+    QTest::addColumn<QVariant>("value");
+    QTest::newRow("penStyle") << QVariant::fromValue(PenStyle::DottedLine);
+    QTest::newRow("lineWidth") << QVariant::fromValue(Value(3));
+    QTest::newRow("doubleLine") << QVariant(true);
+    QTest::newRow("innerLineWidth") << QVariant::fromValue(Value(4));
+    QTest::newRow("penOpacity") << QVariant(0.1);
+    QTest::newRow("fillOpacity") << QVariant(0.2);
+    QTest::newRow("penColor") << QVariant(QColor(Qt::red));
+    QTest::newRow("innerLineColor") << QVariant(QColor(Qt::green));
+    QTest::newRow("fillColor") << QVariant(QColor(Qt::blue));
+    QTest::newRow("rotation") << QVariant(45.0);
+    QTest::newRow("radiusX") << QVariant::fromValue(Value(5));
+    QTest::newRow("radiusY") << QVariant::fromValue(Value(6));
+    QTest::newRow("arrowTail") << QVariant::fromValue(Arrow::ToArrow);
+    QTest::newRow("arrowHead") << QVariant::fromValue(Arrow::LatexArrow);
+    QTest::newRow("shortenStart") << QVariant::fromValue(Value(7));
+    QTest::newRow("shortenEnd") << QVariant::fromValue(Value(8));
+    QTest::newRow("textAlign") << QVariant::fromValue(TextAlignment::AlignRight);
+    QTest::newRow("textOpacity") << QVariant(0.3);
+    QTest::newRow("shape") << QVariant::fromValue(Shape::ShapeCircle);
+    QTest::newRow("innerSep") << QVariant::fromValue(Value(9));
+    QTest::newRow("outerSep") << QVariant::fromValue(Value(10));
+    QTest::newRow("minimumHeight") << QVariant::fromValue(Value(11));
+    QTest::newRow("minimumWidth") << QVariant::fromValue(Value(12));
+}
+
+void DocumentTest::testStyleProperties()
+{
+    QFETCH(QVariant, value);
+    const QByteArray name = QTest::currentDataTag();
+
+    tikz::core::Document doc;
+    auto style = doc.createNode()->style();
+    const int steps = doc.historyModel()->rowCount();
+    const QMetaProperty property = style->metaObject()->property(style->metaObject()->indexOfProperty(name.constData()));
+    QVERIFY(property.isValid());
+    const QVariant defaultValue = property.read(style);
+    QVERIFY(defaultValue != value);
+
+    auto isSet = [style, setName = QByteArray(name + "Set")]() {
+        bool result = false;
+        const bool ok = QMetaObject::invokeMethod(style, setName.constData(), Q_RETURN_ARG(bool, result));
+        return ok && result;
+    };
+    QVERIFY(!isSet());
+
+    // each change is one undo step, and emits changed() once
+    QSignalSpy spy(&doc, &tikz::core::Document::changed);
+    QVERIFY(property.write(style, value));
+    QVERIFY(property.write(style, value));
+    QCOMPARE(property.read(style), value);
+    QVERIFY(isSet());
+    QCOMPARE(doc.historyModel()->rowCount(), steps + 1);
+    QCOMPARE(spy.count(), 1);
+
+    // save and load
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QUrl url = QUrl::fromLocalFile(dir.filePath("style.tikzkit"));
+    QVERIFY(doc.saveAs(url));
+    tikz::core::Document loaded;
+    QVERIFY(loaded.load(url));
+    QCOMPARE(property.read(loaded.nodes().first().entity<tikz::core::Node>()->style()), value);
+    QCOMPARE(loaded.historyModel()->rowCount(), 0);
+
+    // undo restores that the property is not set
+    doc.undo();
+    QCOMPARE(property.read(style), defaultValue);
+    QVERIFY(!isSet());
+    doc.redo();
+    QCOMPARE(property.read(style), value);
+    QVERIFY(isSet());
+
+    // unset
+    QVERIFY(property.reset(style));
+    QCOMPARE(property.read(style), defaultValue);
+    QVERIFY(!isSet());
+    QCOMPARE(doc.historyModel()->rowCount(), steps + 2);
+    doc.undo();
+    QCOMPARE(property.read(style), value);
+    doc.redo();
+
+    // same with the value of the document, except for the outer separation
+    QVERIFY(property.write(doc.style(), value));
+    if (name == "innerLineWidth") {
+        QCOMPARE(property.read(style), defaultValue);
+        doc.style()->setDoubleLine(true);
+    }
+    QCOMPARE(property.read(style), name == "outerSep" ? defaultValue : value);
+    QVERIFY(!isSet());
+}
+
+void DocumentTest::testStyleWithoutDocument()
+{
+    tikz::core::Style style;
+    QSignalSpy spy(&style, &tikz::core::Style::changed);
+    style.setLineWidth(tikz::Value(3));
+    QCOMPARE(style.lineWidth(), tikz::Value(3));
+    QCOMPARE(spy.count(), 1);
+    style.unsetLineWidth();
+    QVERIFY(!style.lineWidthSet());
+    QCOMPARE(spy.count(), 2);
 }
 
 void DocumentTest::testLoadCreatesNoUndoItems()

@@ -90,6 +90,7 @@ class TIKZKITCORE_EXPORT Entity : public ConfigObject
     protected:
         /**
          * Create an undo item that changes the property @p name to @p value.
+         * Without a document there is no undo, then the value is directly changed.
          */
         void changeProperty(const QString & name, const QVariant & value);
 
@@ -102,6 +103,12 @@ class TIKZKITCORE_EXPORT Entity : public ConfigObject
          * call this function.
          */
         virtual void applyProperty(const QString & name, const QVariant & value);
+
+        /**
+         * Returns the value of the property @p name such that applyProperty() restores
+         * the current state. Reimplement this function for properties that can be unset.
+         */
+        virtual QVariant rawProperty(const QString & name) const;
 
         friend class UndoSetProperty;
 

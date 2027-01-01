@@ -72,11 +72,6 @@ class TIKZKITCORE_EXPORT Style : public Entity
          */
         tikz::EntityType entityType() const override;
 
-        /**
-         * Set the properties of this style to all properties of @p other.
-         */
-        virtual void setStyle(const Style * other);
-
     //
     // internal: changes without an undo step and serialization
     //
@@ -85,6 +80,12 @@ class TIKZKITCORE_EXPORT Style : public Entity
          * Set the property @p name to @p value without an undo step.
          */
         void applyProperty(const QString & name, const QVariant & value) override;
+
+        /**
+         * Returns the own value of the property @p name, or an invalid QVariant, if
+         * the property is not set.
+         */
+        QVariant rawProperty(const QString & name) const override;
 
         /**
          * Load the style to a JSON object.
@@ -125,26 +126,6 @@ class TIKZKITCORE_EXPORT Style : public Entity
          * this style.
          */
         bool hasChildStyles() const;
-
-    //
-    // properties
-    //
-    public Q_SLOTS:
-        /**
-         * Add @p property to the list of set properties.
-         */
-        void addProperty(const QString & property);
-
-        /**
-         * Remove @p property from the list of set properties.
-         */
-        void removeProperty(const QString & property);
-
-    public:
-        /**
-         * Check whether @p property is set.
-         */
-        bool propertySet(const QString & property) const;
 
     //
     // pen style
@@ -799,6 +780,19 @@ private:
         Style(const Uid & uid);
 
     private:
+        /**
+         * Used by all setters: set the property with index @p key to @p value and
+         * create an undo step. An invalid @p value unsets the property.
+         */
+        void setValue(int key, const QVariant & value);
+
+        /**
+         * Set the parent style to @p parentUid without an undo step.
+         */
+        void applyParentStyle(const Uid & parentUid);
+
+    private:
+        friend class StylePrivate;
         std::unique_ptr<StylePrivate> const d;
 };
 

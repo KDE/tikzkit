@@ -151,7 +151,7 @@ Document::Document(QObject * parent)
     d->style = new Style(Uid(d->uniqueId(), this));
 
     // Debugging:
-    d->style->setLineWidth(tikz::Value::veryThick());
+    d->style->applyProperty("lineWidth", QVariant::fromValue(tikz::Value::veryThick()));
 
     connect(d->undoManager, SIGNAL(cleanChanged(bool)), this, SIGNAL(modifiedChanged()));
 }
@@ -593,7 +593,7 @@ Entity * Document::applyCreateEntity(const Uid & uid, EntityType type)
         case EntityType::Style: {
             e = new Style(uid);
             e->setObjectName("Style " + uid.toString());
-            ((Style*)e)->setParentStyle(style()->uid());
+            ((Style*)e)->applyParentStyle(style()->uid());
             break;
         }
         case EntityType::Node: {

@@ -20,7 +20,6 @@
 #include "UndoSetProperty.h"
 #include "Path.h"
 #include "Document.h"
-#include "PropertyManager.h"
 
 namespace tikz {
 namespace core {
@@ -36,26 +35,9 @@ UndoSetProperty::UndoSetProperty(const Uid & entityUid, const QString & property
     , m_propertyName(propertyName)
     , m_redoValue(newValue)
 {
-    // get path to save data
     auto entity = m_entityUid.entity();
     Q_ASSERT(entity);
-
-    auto info = propertyManager().info(propertyName);
-    if (info.isResettable()) {
-        bool isModified = false;
-        const bool ok = QMetaObject::invokeMethod(entity,
-                                                  info.modifiedFunction().toLatin1().data(),
-                                                  Qt::DirectConnection,
-                                                  Q_RETURN_ARG(bool, isModified)
-        );
-        if (!ok) {
-            qDebug() << "Unable to check modified state of property" + m_propertyName;
-        }
-
-        m_undoValue = (ok && isModified) ? entity->property(propertyName.toLatin1().data()) : QVariant();
-    } else {
-        m_undoValue = entity->property(propertyName.toLatin1().data());
-    }
+    m_undoValue = entity->rawProperty(propertyName);
 }
 
 UndoSetProperty::~UndoSetProperty()

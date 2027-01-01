@@ -24,7 +24,6 @@
 #include <tikz/core/Path.h>
 #include <tikz/core/Style.h>
 #include <tikz/core/Document.h>
-#include <tikz/core/UndoSetProperty.h>
 
 //BEGIN DEBUG
 #include <tikz/core/Style.h>
@@ -43,11 +42,6 @@
 
 namespace tikz {
 namespace ui {
-
-static void setProp(const tikz::core::Uid & entity, const QString & key, const QVariant & value)
-{
-    entity.document()->addUndoItem(new tikz::core::UndoSetProperty(entity, key, value));
-}
 
 //BEGIN DEBUG
 static void connectNodes(tikz::core::Path * path, tikz::core::Node * start, tikz::core::Node * end,
@@ -151,16 +145,16 @@ View * DocumentPrivate::createView(QWidget * parent,
     item1->node()->setPos(tikz::Pos(-3, 3, tikz::Unit::Centimeter));
     qDebug() << " ____" << item1->style()->uid();
     qDebug() << " ____" << item1->style()->property("style");
-    setProp(item1->style()->uid(), "lineWidth", tikz::Value::veryThin());
-    setProp(item1->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeRectangle));
-    setProp(item1->style()->uid(), "innerSep", 2.0_mm);
+    item1->style()->setLineWidth(tikz::Value::veryThin());
+    item1->style()->setShape(tikz::Shape::ShapeRectangle);
+    item1->style()->setInnerSep(2.0_mm);
     item1->node()->setText("$\\int f(x) dx$");
 
     tikz::ui::NodeItem* item2 = createNodeItem();
     item2->node()->setPos(tikz::Pos(3, 3, tikz::Unit::Centimeter));
-    setProp(item2->style()->uid(), "lineWidth", tikz::Value::thin());
-    setProp(item2->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeRectangle));
-    setProp(item2->style()->uid(), "innerSep", 2.0_mm);
+    item2->style()->setLineWidth(tikz::Value::thin());
+    item2->style()->setShape(tikz::Shape::ShapeRectangle);
+    item2->style()->setInnerSep(2.0_mm);
     item2->node()->setText("$\\Leftrightarrow$");
     finishTransaction();
 
@@ -169,10 +163,10 @@ View * DocumentPrivate::createView(QWidget * parent,
     // add a line path
     auto path = createPathItem();
     auto edge = path->path();
-    setProp(edge->style()->uid(), "lineWidth", tikz::Value::semiThick());
-    //setProp(edge->style()->uid(), "doubleLine", true);
-    setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
-    setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::ToArrow));
+    edge->style()->setLineWidth(tikz::Value::semiThick());
+    //edge->style()->setDoubleLine(true);
+    edge->style()->setArrowTail(tikz::Arrow::LatexArrow);
+    edge->style()->setArrowHead(tikz::Arrow::ToArrow);
     connectNodes(edge, item1->node(), item2->node());
     finishTransaction();
 
@@ -285,72 +279,72 @@ View * DocumentPrivate::createView(QWidget * parent,
 
         tikz::ui::NodeItem *n1 = createNodeItem();
         n1->node()->setPos(tikz::Pos(0, 6, tikz::Unit::Centimeter));
-        setProp(n1->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeRectangle));
-        setProp(n1->style()->uid(), "innerSep", 2.0_mm);
-        setProp(n1->style()->uid(), "minimumWidth", 2.0_cm);
-        setProp(n1->style()->uid(), "minimumHeight", 1.5_cm);
-        setProp(n1->style()->uid(), "penColor", QColor(0, 0, 204));
-        setProp(n1->style()->uid(), "fillColor", QColor(204, 204, 255));
+        n1->style()->setShape(tikz::Shape::ShapeRectangle);
+        n1->style()->setInnerSep(2.0_mm);
+        n1->style()->setMinimumWidth(2.0_cm);
+        n1->style()->setMinimumHeight(1.5_cm);
+        n1->style()->setPenColor(QColor(0, 0, 204));
+        n1->style()->setFillColor(QColor(204, 204, 255));
         n1->node()->setText("Kate Part\\\\(Backend library)");
 
         tikz::ui::NodeItem *n2 = createNodeItem();
         n2->node()->setPos(tikz::Pos(0, 8, tikz::Unit::Centimeter));
-        setProp(n2->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeRectangle));
-        setProp(n2->style()->uid(), "innerSep", 2.0_mm);
-        setProp(n2->style()->uid(), "minimumWidth", 2.0_cm);
-        setProp(n2->style()->uid(), "minimumHeight", 1.5_cm);
-        setProp(n2->style()->uid(), "penColor", QColor(255, 153, 51));
-        setProp(n2->style()->uid(), "fillColor", QColor(255, 230, 204));
+        n2->style()->setShape(tikz::Shape::ShapeRectangle);
+        n2->style()->setInnerSep(2.0_mm);
+        n2->style()->setMinimumWidth(2.0_cm);
+        n2->style()->setMinimumHeight(1.5_cm);
+        n2->style()->setPenColor(QColor(255, 153, 51));
+        n2->style()->setFillColor(QColor(255, 230, 204));
         n2->node()->setText("KTextEditor\\\\(Interfaces)");
 
         tikz::ui::NodeItem *n3 = createNodeItem();
         n3->node()->setPos(tikz::Pos(-5.8, 10, tikz::Unit::Centimeter));
-        setProp(n3->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeRectangle));
-        setProp(n3->style()->uid(), "innerSep", 2.0_mm);
-        setProp(n3->style()->uid(), "minimumWidth", 2.5_cm);
-        setProp(n3->style()->uid(), "minimumHeight", 1.5_cm);
-        setProp(n3->style()->uid(), "penColor", QColor(255, 51, 51));
-        setProp(n3->style()->uid(), "fillColor", QColor(255, 204, 204));
+        n3->style()->setShape(tikz::Shape::ShapeRectangle);
+        n3->style()->setInnerSep(2.0_mm);
+        n3->style()->setMinimumWidth(2.5_cm);
+        n3->style()->setMinimumHeight(1.5_cm);
+        n3->style()->setPenColor(QColor(255, 51, 51));
+        n3->style()->setFillColor(QColor(255, 204, 204));
         n3->node()->setText("Kate\\\\(Application)");
 
         tikz::ui::NodeItem *n4 = createNodeItem();
         n4->node()->setPos(tikz::Pos(-2.9, 10, tikz::Unit::Centimeter));
-        setProp(n4->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeRectangle));
-        setProp(n4->style()->uid(), "innerSep", 2.0_mm);
-        setProp(n4->style()->uid(), "minimumWidth", 2.5_cm);
-        setProp(n4->style()->uid(), "minimumHeight", 1.5_cm);
-        setProp(n4->style()->uid(), "penColor", QColor(255, 51, 51));
-        setProp(n4->style()->uid(), "fillColor", QColor(255, 204, 204));
+        n4->style()->setShape(tikz::Shape::ShapeRectangle);
+        n4->style()->setInnerSep(2.0_mm);
+        n4->style()->setMinimumWidth(2.5_cm);
+        n4->style()->setMinimumHeight(1.5_cm);
+        n4->style()->setPenColor(QColor(255, 51, 51));
+        n4->style()->setFillColor(QColor(255, 204, 204));
         n4->node()->setText("KWrite\\\\(Application)");
 
         tikz::ui::NodeItem *n5 = createNodeItem();
         n5->node()->setPos(tikz::Pos(0, 10, tikz::Unit::Centimeter));
-        setProp(n5->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeRectangle));
-        setProp(n5->style()->uid(), "innerSep", 2.0_mm);
-        setProp(n5->style()->uid(), "minimumWidth", 2.5_cm);
-        setProp(n5->style()->uid(), "minimumHeight", 1.5_cm);
-        setProp(n5->style()->uid(), "penColor", QColor(255, 51, 51));
-        setProp(n5->style()->uid(), "fillColor", QColor(255, 204, 204));
+        n5->style()->setShape(tikz::Shape::ShapeRectangle);
+        n5->style()->setInnerSep(2.0_mm);
+        n5->style()->setMinimumWidth(2.5_cm);
+        n5->style()->setMinimumHeight(1.5_cm);
+        n5->style()->setPenColor(QColor(255, 51, 51));
+        n5->style()->setFillColor(QColor(255, 204, 204));
         n5->node()->setText("KDevelop\\\\(Application)");
 
         tikz::ui::NodeItem *n6 = createNodeItem();
         n6->node()->setPos(tikz::Pos(2.9, 10, tikz::Unit::Centimeter));
-        setProp(n6->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeRectangle));
-        setProp(n6->style()->uid(), "innerSep", 2.0_mm);
-        setProp(n6->style()->uid(), "minimumWidth", 2.5_cm);
-        setProp(n6->style()->uid(), "minimumHeight", 1.5_cm);
-        setProp(n6->style()->uid(), "penColor", QColor(255, 51, 51));
-        setProp(n6->style()->uid(), "fillColor", QColor(255, 204, 204));
+        n6->style()->setShape(tikz::Shape::ShapeRectangle);
+        n6->style()->setInnerSep(2.0_mm);
+        n6->style()->setMinimumWidth(2.5_cm);
+        n6->style()->setMinimumHeight(1.5_cm);
+        n6->style()->setPenColor(QColor(255, 51, 51));
+        n6->style()->setFillColor(QColor(255, 204, 204));
         n6->node()->setText("Kile\\\\(Application)");
 
         tikz::ui::NodeItem *n7 = createNodeItem();
         n7->node()->setPos(tikz::Pos(5.8, 10, tikz::Unit::Centimeter));
-        setProp(n7->style()->uid(), "shape", QVariant::fromValue(tikz::Shape::ShapeRectangle));
-        setProp(n7->style()->uid(), "innerSep", 2.0_mm);
-        setProp(n7->style()->uid(), "minimumWidth", 2.5_cm);
-        setProp(n7->style()->uid(), "minimumHeight", 1.5_cm);
-        setProp(n7->style()->uid(), "penColor", QColor(255, 51, 51));
-        setProp(n7->style()->uid(), "fillColor", QColor(255, 204, 204));
+        n7->style()->setShape(tikz::Shape::ShapeRectangle);
+        n7->style()->setInnerSep(2.0_mm);
+        n7->style()->setMinimumWidth(2.5_cm);
+        n7->style()->setMinimumHeight(1.5_cm);
+        n7->style()->setPenColor(QColor(255, 51, 51));
+        n7->style()->setFillColor(QColor(255, 204, 204));
         n7->node()->setText("3rd party\\\\(Application)");
 
         //
@@ -359,44 +353,44 @@ View * DocumentPrivate::createView(QWidget * parent,
         tikz::ui::PathItem* path = createPathItem();
         auto edge = path->path();
         connectNodes(edge, n1->node(), n2->node());
-        setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
+        edge->style()->setArrowTail(tikz::Arrow::LatexArrow);
+        edge->style()->setArrowHead(tikz::Arrow::LatexArrow);
+        edge->style()->setPenColor(QColor(128, 128, 128));
 
         path = createPathItem();
         edge = path->path();
         connectNodes(edge, n2->node(), n3->node(), "west");
-        setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
+        edge->style()->setArrowTail(tikz::Arrow::LatexArrow);
+        edge->style()->setArrowHead(tikz::Arrow::LatexArrow);
+        edge->style()->setPenColor(QColor(128, 128, 128));
 
         path = createPathItem();
         edge = path->path();
         connectNodes(edge, n2->node(), n4->node());
-        setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
+        edge->style()->setArrowTail(tikz::Arrow::LatexArrow);
+        edge->style()->setArrowHead(tikz::Arrow::LatexArrow);
+        edge->style()->setPenColor(QColor(128, 128, 128));
 
         path = createPathItem();
         edge = path->path();
         connectNodes(edge, n2->node(), n5->node());
-        setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
+        edge->style()->setArrowTail(tikz::Arrow::LatexArrow);
+        edge->style()->setArrowHead(tikz::Arrow::LatexArrow);
+        edge->style()->setPenColor(QColor(128, 128, 128));
 
         path = createPathItem();
         edge = path->path();
         connectNodes(edge, n2->node(), n6->node());
-        setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
+        edge->style()->setArrowTail(tikz::Arrow::LatexArrow);
+        edge->style()->setArrowHead(tikz::Arrow::LatexArrow);
+        edge->style()->setPenColor(QColor(128, 128, 128));
 
         path = createPathItem();
         edge = path->path();
         connectNodes(edge, n2->node(), n7->node(), "east");
-        setProp(edge->style()->uid(), "arrowTail", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "arrowHead", QVariant::fromValue(tikz::Arrow::LatexArrow));
-        setProp(edge->style()->uid(), "penColor", QColor(128, 128, 128));
+        edge->style()->setArrowTail(tikz::Arrow::LatexArrow);
+        edge->style()->setArrowHead(tikz::Arrow::LatexArrow);
+        edge->style()->setPenColor(QColor(128, 128, 128));
 
         finishTransaction();
     }

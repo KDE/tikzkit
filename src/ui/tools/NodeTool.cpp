@@ -28,7 +28,6 @@
 
 #include <tikz/core/Style.h>
 #include <tikz/core/Transaction.h>
-#include <tikz/core/UndoSetProperty.h>
 
 #include <QApplication>
 #include <QKeyEvent>
@@ -39,11 +38,6 @@
 
 namespace tikz {
 namespace ui {
-
-static void setProp(const tikz::core::Uid & entity, const QString & key, const QVariant & value)
-{
-    entity.document()->addUndoItem(new tikz::core::UndoSetProperty(entity, key, value));
-}
 
 NodeTool::NodeTool(NodeItem * node, TikzScene * scene)
     : AbstractTool(node->document(), scene)
@@ -163,7 +157,7 @@ void NodeTool::handleMoved(Handle * handle, const QPointF & scenePos, Renderer *
         const QPointF delta = m_node->node()->pos() - tikz::Pos(scenePos);
         const qreal rad = atan2(-delta.y(), -delta.x());
         const qreal deg = view->snapAngle(rad * 180 / M_PI + 90);
-        setProp(m_node->style()->uid(), "rotation", deg);
+        m_node->style()->setRotation(deg);
         return;
     }
 
@@ -227,8 +221,8 @@ void NodeTool::handleMoved(Handle * handle, const QPointF & scenePos, Renderer *
     w = tikz::Value(qAbs(w.value()), w.unit());
     h = tikz::Value(qAbs(h.value()), h.unit());
 
-    if (w != oldW) setProp(m_node->style()->uid(), "minimumWidth", w);
-    if (h != oldH) setProp(m_node->style()->uid(), "minimumHeight", h);
+    if (w != oldW) m_node->style()->setMinimumWidth(w);
+    if (h != oldH) m_node->style()->setMinimumHeight(h);
 }
 
 void NodeTool::handleMousePressed(Handle * handle, const QPointF & scenePos, Renderer * view)
