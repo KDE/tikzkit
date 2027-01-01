@@ -68,19 +68,19 @@ void DeserializeVisitor::visit(Document * doc)
     // aggregate node ids
     QStringList list = m_root["node-ids"].toString().split(',', Qt::SkipEmptyParts);
     for (const QString & uid : std::as_const(list)) {
-        doc->createEntity(Uid(uid, doc), tikz::EntityType::Node);
+        doc->applyCreateEntity(Uid(uid, doc), tikz::EntityType::Node);
     }
 
     // aggregate edge ids
     list = m_root["path-ids"].toString().split(',', Qt::SkipEmptyParts);
     for (const QString & uid : std::as_const(list)) {
-        doc->createEntity(Uid(uid, doc), tikz::EntityType::Path);
+        doc->applyCreateEntity(Uid(uid, doc), tikz::EntityType::Path);
     }
 
     // aggregate style ids
     list = m_root["style-ids"].toString().split(',', Qt::SkipEmptyParts);
     for (const QString & uid : std::as_const(list)) {
-        doc->createEntity(Uid(uid, doc), tikz::EntityType::Style);
+        doc->applyCreateEntity(Uid(uid, doc), tikz::EntityType::Style);
     }
 
     // load document style

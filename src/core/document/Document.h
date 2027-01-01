@@ -341,6 +341,9 @@ class TIKZKITCORE_EXPORT Document : public Entity
     //
     // Node and path creation
     //
+    // These functions create an undo step. The functions called apply...() change
+    // the document without an undo step, see below.
+    //
     public:
         /**
          * Creates a new style associated with this document.
@@ -375,18 +378,24 @@ class TIKZKITCORE_EXPORT Document : public Entity
         Path * createPath();
 
     //
-    // internal: Undo / redo items manipulate with ID
+    // internal: raw changes of the document
+    //
+    // Functions called apply...() only change the data and emit changed(). They
+    // neither create undo items, nor call functions that create undo items.
+    // Therefore, only undo items and the code for loading may call them. All others
+    // use the public functions, here createEntity() and deleteEntity().
     //
     protected:
         /**
-         * Create a new entity of @p type associated with this document with @p uid.
+         * Create a new entity of @p type associated with this document with @p uid,
+         * without an undo step.
          */
-        virtual Entity * createEntity(const Uid & uid, EntityType type);
+        virtual Entity * applyCreateEntity(const Uid & uid, EntityType type);
 
         /**
-         * Delete entity @p uid associated with this document.
+         * Delete entity @p uid associated with this document, without an undo step.
          */
-        virtual void deleteEntity(const Uid & uid);
+        virtual void applyDeleteEntity(const Uid & uid);
 
     //
     // data pointer

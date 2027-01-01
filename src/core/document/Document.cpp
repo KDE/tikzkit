@@ -574,13 +574,13 @@ Entity * Document::createEntity(tikz::EntityType type)
     }
 
     // requested id not in map, this is a bug, since UndoCreateEntity should
-    // call createEntity(uid, type) that inserts the Entity
+    // call applyCreateEntity(uid, type) that inserts the Entity
     Q_ASSERT(false);
 
     return nullptr;
 }
 
-Entity * Document::createEntity(const Uid & uid, EntityType type)
+Entity * Document::applyCreateEntity(const Uid & uid, EntityType type)
 {
     Q_ASSERT(uid.isValid());
     Q_ASSERT(uid.document() == this);
@@ -655,7 +655,7 @@ void Document::deleteEntity(Entity * e)
     Q_ASSERT(!d->entityMap.contains(uid));
 }
 
-void Document::deleteEntity(const Uid & uid)
+void Document::applyDeleteEntity(const Uid & uid)
 {
     // valid input?
     Q_ASSERT(uid.isValid());

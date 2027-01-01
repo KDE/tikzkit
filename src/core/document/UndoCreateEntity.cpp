@@ -39,12 +39,12 @@ UndoCreateEntity::~UndoCreateEntity() = default;
 
 void UndoCreateEntity::undo()
 {
-    document()->deleteEntity(m_uid);
+    document()->applyDeleteEntity(m_uid);
 }
 
 void UndoCreateEntity::redo()
 {
-    document()->createEntity(m_uid, m_entityType);
+    document()->applyCreateEntity(m_uid, m_entityType);
 }
 
 void UndoCreateEntity::loadData(const QJsonObject & json)

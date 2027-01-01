@@ -469,10 +469,10 @@ void DocumentPrivate::deletePathItem(tikz::ui::PathItem * path)
     Q_ASSERT(! m_pathMap.contains(uid));
 }
 
-tikz::core::Entity * DocumentPrivate::createEntity(const tikz::core::Uid & uid, EntityType type)
+tikz::core::Entity * DocumentPrivate::applyCreateEntity(const tikz::core::Uid & uid, EntityType type)
 {
     // create entity by tikz::core::Document
-    auto entity = Document::createEntity(uid, type);
+    auto entity = Document::applyCreateEntity(uid, type);
 
     switch (type) {
         case tikz::EntityType::Node: {
@@ -514,7 +514,7 @@ tikz::core::Entity * DocumentPrivate::createEntity(const tikz::core::Uid & uid, 
     return entity;
 }
 
-void DocumentPrivate::deleteEntity(const tikz::core::Uid & uid)
+void DocumentPrivate::applyDeleteEntity(const tikz::core::Uid & uid)
 {
     switch (uid.entityType()) {
         case tikz::EntityType::Node: {
@@ -559,7 +559,7 @@ void DocumentPrivate::deleteEntity(const tikz::core::Uid & uid)
         default: Q_ASSERT(false);
     }
 
-    tikz::core::Document::deleteEntity(uid);
+    tikz::core::Document::applyDeleteEntity(uid);
 }
 
 NodeItem * DocumentPrivate::nodeItemFromId(const tikz::core::Uid & uid) const

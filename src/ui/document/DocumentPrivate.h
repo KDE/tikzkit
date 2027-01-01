@@ -186,18 +186,19 @@ class DocumentPrivate : public tikz::ui::Document
         PathGeometry::BorderFunction nodeBorderFunction() const;
 
     //
-    // internal: Undo / redo items manipulate with ID
+    // internal: raw changes of the document, also create and delete the items
     //
     protected:
         /**
-         * Create a new entity of @p type associated with this document with @p uid.
+         * Create a new entity of @p type associated with this document with @p uid,
+         * without an undo step.
          */
-        tikz::core::Entity * createEntity(const tikz::core::Uid & uid, EntityType type) override;
+        tikz::core::Entity * applyCreateEntity(const tikz::core::Uid & uid, EntityType type) override;
 
         /**
-         * Delete entity @p uid associated with this document.
+         * Delete entity @p uid associated with this document, without an undo step.
          */
-        void deleteEntity(const tikz::core::Uid & uid) override;
+        void applyDeleteEntity(const tikz::core::Uid & uid) override;
 
     //
     // cleanup functions

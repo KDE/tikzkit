@@ -46,7 +46,7 @@ UndoDeleteEntity::~UndoDeleteEntity() = default;
 
 void UndoDeleteEntity::undo()
 {
-    document()->createEntity(m_uid, m_entityType);
+    document()->applyCreateEntity(m_uid, m_entityType);
 
     auto entity = m_uid.entity();
     Q_ASSERT(entity);
@@ -57,7 +57,7 @@ void UndoDeleteEntity::undo()
 
 void UndoDeleteEntity::redo()
 {
-    document()->deleteEntity(m_uid);
+    document()->applyDeleteEntity(m_uid);
 }
 
 void UndoDeleteEntity::loadData(const QJsonObject & json)
