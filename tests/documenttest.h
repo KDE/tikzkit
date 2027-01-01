@@ -30,6 +30,8 @@ private Q_SLOTS:
     void testUndoInTransaction();
     void testCancelTransaction();
     void testUndoDeleteKeepsOrder();
+    void testDeleteRemovesStyle();
+    void testDeleteParentStyle();
 };
 
 #endif // DOCUMENT_TEST_H

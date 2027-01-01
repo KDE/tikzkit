@@ -121,12 +121,6 @@ class TIKZKITCORE_EXPORT Style : public Entity
          */
         void setParentStyle(const Uid & parentUid);
 
-        /**
-         * Returns true, if this style has child styles inheriting from
-         * this style.
-         */
-        bool hasChildStyles() const;
-
     //
     // pen style
     //

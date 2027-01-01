@@ -350,6 +350,13 @@ class TIKZKITCORE_EXPORT Document : public Entity
         /**
          * Remove @p entity from the document by deleting the entity object.
          * Afterwards, the pointer is invalid.
+         *
+         * Everything that refers to @p entity is changed accordingly: Paths are
+         * detached from a deleted node. Styles that inherit from a deleted style
+         * inherit from its parent instead.
+         *
+         * Each node and path owns its style, i.e. the style is deleted as well.
+         * Therefore, the style of a node or path must not be deleted on its own.
          * @param entity entity to delete
          */
         void deleteEntity(Entity * entity);

@@ -114,6 +114,20 @@ class DocumentPrivate
 
         QString docName = QString("Untitled");
 
+        /**
+         * Returns the style of the node or path @p entity, otherwise an invalid Uid.
+         */
+        static Uid styleUid(Entity * entity)
+        {
+            if (auto node = qobject_cast<Node *>(entity)) {
+                return node->styleUid();
+            }
+            if (auto path = qobject_cast<Path *>(entity)) {
+                return path->styleUid();
+            }
+            return Uid();
+        }
+
 //
 // helper functions
 //
@@ -623,23 +637,35 @@ void Document::deleteEntity(Entity * e)
     // group all changes to one undo step, and emit changed() once at the end
     Transaction transaction(this, "Remove entity");
 
-    // make sure no edge points to the deleted node
-    if (auto nodeEntity = qobject_cast<Node*>(e)) {
-        for (auto entity : d->entities) {
-            if (auto path = qobject_cast<Path *>(entity)) {
-                path->detachFromNode(nodeEntity);
-            }
+    // make sure nobody refers to the deleted entity
+    auto deletedNode = qobject_cast<Node *>(e);
+    auto deletedStyle = qobject_cast<Style *>(e);
+    for (auto entity : std::as_const(d->entities)) {
+        // the style of a node or path is only deleted together with its owner
+        Q_ASSERT(!deletedStyle || d->styleUid(entity) != uid);
 
+        auto path = qobject_cast<Path *>(entity);
+        auto style = qobject_cast<Style *>(entity);
+        if (deletedNode && path) {
             // TODO: a path might require the node?
             //       in that case, maybe delete the path as well?
+            path->detachFromNode(deletedNode);
+        } else if (deletedStyle && style && style->parentStyle() == uid) {
+            style->setParentStyle(deletedStyle->parentStyle());
         }
     }
 
-    // delete node, push will call ::redo()
+    // delete entity, push will call ::redo()
+    const Uid styleUid = d->styleUid(e);
     addUndoItem(new UndoDeleteEntity(uid, this));
 
-    // node really removed?
+    // entity really removed?
     Q_ASSERT(!d->entityMap.contains(uid));
+
+    // each node and path owns its style
+    if (styleUid.isValid()) {
+        deleteEntity(styleUid.entity());
+    }
 }
 
 void Document::applyDeleteEntity(const Uid & uid)

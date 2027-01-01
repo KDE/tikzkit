@@ -118,9 +118,8 @@ static constexpr tikz::Value s_defaultInnerSep = 3.08298_pt;
 class StylePrivate
 {
 public:
-    // parent / child hierarchy
+    // style to inherit from
     Uid parentStyle;
-    QVector<Uid> children;
 
     // values of all properties, invalid if the property is not set
     QVariant values[StyleKeyCount];
@@ -167,20 +166,7 @@ Style::Style(const Uid & uid)
 {
 }
 
-Style::~Style()
-{
-    // unregister all child styles
-    for (const Uid & styleUid : std::as_const(d->children)) {
-        styleUid.entity<Style>()->applyParentStyle(d->parentStyle);
-    }
-    Q_ASSERT(d->children.size() == 0);
-
-    // avoid unnecessary propagation of the changed() signal
-    disconnect(this, SIGNAL(changed()), nullptr, nullptr);
-
-    // now: remove from parent's child list, if needed
-    applyParentStyle(Uid());
-}
+Style::~Style() = default;
 
 tikz::EntityType Style::entityType() const
 {
@@ -239,7 +225,7 @@ void Style::loadData(const QJsonObject & json)
     ConfigTransaction transaction(this);
 
     if (json.contains("parentStyle")) {
-        d->parentStyle = Uid(json["parentStyle"].toString(), document());
+        applyParentStyle(Uid(json["parentStyle"].toString(), document()));
     }
 
     if (json.contains("penColor")) {
@@ -460,28 +446,14 @@ void Style::applyParentStyle(const Uid & parentUid)
     if (d->parentStyle != parentUid) {
         ConfigTransaction transaction(this);
         if (d->parentStyle.isValid()) {
-            // disconnect all signals (e.g. changed())
             disconnect(d->parentStyle.entity(), nullptr, this, nullptr);
-
-            // remove this in old parent's children list
-            Q_ASSERT(d->parentStyle.entity<Style>()->d->children.contains(uid()));
-            d->parentStyle.entity<Style>()->d->children.remove(d->parentStyle.entity<Style>()->d->children.indexOf(uid()));
         }
         d->parentStyle = parentUid;
         if (d->parentStyle.isValid()) {
             // forward changed() signal
             connect(d->parentStyle.entity(), SIGNAL(changed()), this, SIGNAL(changed()));
-
-            // insert us into the new parent's children list
-            Q_ASSERT(! d->parentStyle.entity<Style>()->d->children.contains(uid()));
-            d->parentStyle.entity<Style>()->d->children.append(uid());
         }
     }
-}
-
-bool Style::hasChildStyles() const
-{
-    return d->children.size() > 0;
 }
 
 PenStyle Style::penStyle() const

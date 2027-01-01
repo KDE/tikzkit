@@ -19,6 +19,7 @@
 #include <tikz/ui/Editor.h>
 #include <tikz/ui/Document.h>
 #include <tikz/ui/NodeItem.h>
+#include <tikz/ui/PathItem.h>
 #include <tikz/ui/PropertyBrowser.h>
 
 QTEST_MAIN(TikzDocumentTest)
@@ -182,6 +183,24 @@ void TikzDocumentTest::testPropertyBrowserUndoRedo()
     QCOMPARE(item("Line Width")->text(1), newWidth);
 
     // deleting the document while its node is still shown
+    delete doc;
+}
+
+void TikzDocumentTest::testPropertyBrowserDelete()
+{
+    // the property browser shows a path, while the path and its style are deleted
+    auto doc = tikz::ui::Editor::instance()->createDocument(nullptr);
+    const auto uid = doc->createPathItem()->uid();
+
+    tikz::ui::PropertyBrowser browser;
+    browser.setItem(uid);
+    doc->deletePathItem(doc->pathItems().first());
+    QVERIFY(doc->entities().isEmpty());
+    doc->undo();
+    QCOMPARE(doc->entities().size(), 2);
+    QCOMPARE(doc->pathItems().size(), 1);
+    doc->redo();
+    QVERIFY(doc->entities().isEmpty());
     delete doc;
 }
 

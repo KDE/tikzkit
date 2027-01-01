@@ -662,4 +662,101 @@ void DocumentTest::testUndoDeleteKeepsOrder()
     }
 }
 
+void DocumentTest::testDeleteRemovesStyle()
+{
+    tikz::core::Document doc;
+    const auto node = doc.createNode()->uid();
+    const auto path = doc.createPath()->uid();
+    node.entity<tikz::core::Node>()->style()->setLineWidth(tikz::Value(3));
+    path.entity<tikz::core::Path>()->style()->setLineWidth(tikz::Value(4));
+    const auto entities = doc.entities();
+    const QString code = doc.tikzCode();
+    const int steps = doc.historyModel()->rowCount();
+
+    // the style is deleted in the same undo step
+    doc.deleteEntity(node.entity());
+    doc.deleteEntity(path.entity());
+    QVERIFY(doc.entities().isEmpty());
+    QCOMPARE(doc.historyModel()->rowCount(), steps + 2);
+
+    for (int i = 0; i < 2; ++i) {
+        doc.undo();
+        doc.undo();
+        QCOMPARE(doc.entities(), entities);
+        QCOMPARE(doc.tikzCode(), code);
+        QCOMPARE(node.entity<tikz::core::Node>()->style()->lineWidth(), tikz::Value(3));
+        QCOMPARE(path.entity<tikz::core::Path>()->style()->lineWidth(), tikz::Value(4));
+        doc.redo();
+        doc.redo();
+        QVERIFY(doc.entities().isEmpty());
+    }
+
+    // the restored style still inherits from the style of the document
+    doc.undo();
+    auto style = path.entity<tikz::core::Path>()->style();
+    QCOMPARE(style->parentStyle(), doc.style()->uid());
+    QSignalSpy spy(style, &tikz::core::Style::changed);
+    doc.style()->setPenColor(Qt::red);
+    QCOMPARE(style->penColor(), QColor(Qt::red));
+    QCOMPARE(spy.count(), 1);
+}
+
+void DocumentTest::testDeleteParentStyle()
+{
+    // document style -> a -> b -> c, d
+    tikz::core::Document doc;
+    QVector<tikz::core::Uid> uids;
+    for (int i = 0; i < 4; ++i) {
+        uids.append(doc.createEntity(tikz::EntityType::Style)->uid());
+    }
+    auto style = [&uids](int i) { return uids[i].entity<tikz::core::Style>(); };
+    style(1)->setParentStyle(uids[0]);
+    style(2)->setParentStyle(uids[1]);
+    style(3)->setParentStyle(uids[1]);
+    style(0)->setLineWidth(tikz::Value(3));
+    style(1)->setLineWidth(tikz::Value(4));
+    QCOMPARE(style(2)->lineWidth(), tikz::Value(4));
+    const int steps = doc.historyModel()->rowCount();
+
+    // the children inherit from the parent of the deleted style
+    doc.deleteEntity(style(1));
+    QCOMPARE(doc.historyModel()->rowCount(), steps + 1);
+    QCOMPARE(style(2)->parentStyle(), uids[0]);
+    QCOMPARE(style(3)->parentStyle(), uids[0]);
+    QCOMPARE(style(2)->lineWidth(), tikz::Value(3));
+
+    doc.undo();
+    QCOMPARE(style(1)->parentStyle(), uids[0]);
+    QCOMPARE(style(2)->parentStyle(), uids[1]);
+    QCOMPARE(style(3)->parentStyle(), uids[1]);
+
+    // changes are propagated through the restored style
+    {
+        QSignalSpy spy(style(2), &tikz::core::Style::changed);
+        style(1)->unsetLineWidth();
+        QCOMPARE(spy.count(), 1);
+        style(0)->setLineWidth(tikz::Value(5));
+        QCOMPARE(style(2)->lineWidth(), tikz::Value(5));
+        QCOMPARE(spy.count(), 2);
+    }
+
+    // same after loading
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QUrl url = QUrl::fromLocalFile(dir.filePath("styles.tikzkit"));
+    QVERIFY(doc.saveAs(url));
+    tikz::core::Document loaded;
+    QVERIFY(loaded.load(url));
+    auto loadedStyle = [&loaded, &uids](int i) {
+        return tikz::core::Uid(uids[i].id(), &loaded).entity<tikz::core::Style>();
+    };
+    QCOMPARE(loadedStyle(2)->parentStyle(), loadedStyle(1)->uid());
+    QSignalSpy spy(loadedStyle(2), &tikz::core::Style::changed);
+    loadedStyle(0)->setLineWidth(tikz::Value(6));
+    QCOMPARE(loadedStyle(2)->lineWidth(), tikz::Value(6));
+    QCOMPARE(spy.count(), 1);
+    loaded.deleteEntity(loadedStyle(1));
+    QCOMPARE(loadedStyle(2)->parentStyle(), loadedStyle(0)->uid());
+}
+
 // kate: indent-width 4; replace-tabs on;
