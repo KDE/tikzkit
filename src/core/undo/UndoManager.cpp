@@ -73,6 +73,13 @@ public:
      */
     bool transactionCanceled = false;
 
+    /**
+     * True, while undo items change the document. Meanwhile, nobody else may
+     * change it, e.g. as reaction to the signal changed() of a node. Otherwise,
+     * the history does not match the document anymore.
+     */
+    bool isApplying = false;
+
 public: // helper functions
     UndoGroup * groupForRow(int row) const
     {
@@ -136,13 +143,15 @@ bool UndoManager::redoAvailable() const
 
 void UndoManager::undo()
 {
+    Q_ASSERT(!d->isApplying);
+
     if (! d->undoItems.isEmpty()) {
         const bool oldClean = isClean();
 
         // perform undo action
-        const bool wasActive = document()->setUndoActive(true);
+        d->isApplying = true;
         d->undoItems.last()->undo();
-        document()->setUndoActive(wasActive);
+        d->isApplying = false;
 
         d->redoItems.prepend(d->undoItems.last());
         d->undoItems.removeLast();
@@ -164,12 +173,14 @@ void UndoManager::undo()
 
 void UndoManager::redo()
 {
+    Q_ASSERT(!d->isApplying);
+
     if (! d->redoItems.isEmpty()) {
         const bool oldClean = isClean();
 
-        const bool wasActive = document()->setUndoActive(true);
+        d->isApplying = true;
         d->redoItems.first()->redo();
-        document()->setUndoActive(wasActive);
+        d->isApplying = false;
 
         d->undoItems.append(d->redoItems.first());
         d->redoItems.removeFirst();
@@ -213,8 +224,9 @@ void UndoManager::clear()
 void UndoManager::addUndoItem(UndoItem * item)
 {
     Q_ASSERT(item);
-
     Q_ASSERT(transactionActive());
+    Q_ASSERT_X(!d->isApplying, "UndoManager::addUndoItem()",
+               "The document must not be changed while undo items are applied");
 
     // if the transaction was canceled, there is no pending undo group.
     // In this case, just delete the item.
@@ -224,9 +236,9 @@ void UndoManager::addUndoItem(UndoItem * item)
     }
 
     // execute redo action
-    const bool wasActive = document()->setUndoActive(true);
+    d->isApplying = true;
     item->redo();
-    document()->setUndoActive(wasActive);
+    d->isApplying = false;
 
     // add to current group.
     // WARNING: This might merge the item with an already existing item.
@@ -264,10 +276,9 @@ void UndoManager::cancelTransaction()
     // undo all, and delete group
     d->transactionCanceled = true;
     if (d->currentUndoGroup) {
-        // the undo items must not create new undo items
-        const bool wasActive = document()->setUndoActive(true);
+        d->isApplying = true;
         d->currentUndoGroup->undo();
-        document()->setUndoActive(wasActive);
+        d->isApplying = false;
 
         delete d->currentUndoGroup;
         d->currentUndoGroup = nullptr;

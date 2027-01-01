@@ -161,13 +161,10 @@ class TIKZKITCORE_EXPORT Document : public Entity
     //
     public:
         /**
-         * Execute @p undoItem and add it to the running transaction. If there is
-         * none, @p undoItem is an undo step on its own with the name of the item.
-         */
-        void addUndoItem(tikz::core::UndoItem * undoItem);
-
-        /**
-         * Begin undo group @p name.
+         * Begin undo group @p name. All setters of nodes, paths and styles create
+         * undo items, which are added to this group. Without a running
+         * transaction, each change is an undo step on its own.
+         *
          * Each beginTransaction() must have a matching finishTransaction().
          * The calls may be nested.
          */
@@ -188,21 +185,6 @@ class TIKZKITCORE_EXPORT Document : public Entity
          * Check whether a transaction is currently running.
          */
         bool transactionRunning() const;
-
-        /**
-         * If @p active is @e true, modifying Nodes, Paths or the Document
-         * directly changes the data without creating an undo item.
-         * For instance, all undo items themselves call this function with
-         * @p active set to @e true.
-         *
-         * @return the old active state is returned
-         */
-        bool setUndoActive(bool active);
-
-        /**
-         * Check whether undo tracking is active.
-         */
-        bool undoActive() const;
 
         /**
          * Check whether the document is in a modified state.
@@ -401,6 +383,13 @@ class TIKZKITCORE_EXPORT Document : public Entity
     // data pointer
     //
     private:
+        /**
+         * Execute @p undoItem and add it to the running transaction. If there is
+         * none, @p undoItem is an undo step on its own with the name of the item.
+         * Only called by the setters of all entities.
+         */
+        void addUndoItem(tikz::core::UndoItem * undoItem);
+
         DocumentPrivate * const d;
 
     //
@@ -410,11 +399,14 @@ class TIKZKITCORE_EXPORT Document : public Entity
         // visitors
         friend class DeserializeVisitor;
 
-        // uddo/redo system
+        // the setters create undo items
+        friend class Entity;
+        friend class Node;
+        friend class Path;
+
+        // undo/redo system
         friend class UndoCreateEntity;
         friend class UndoDeleteEntity;
-        friend class UndoCreatePath;
-        friend class UndoDeletePath;
 };
 
 }

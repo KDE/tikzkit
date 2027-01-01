@@ -16,7 +16,6 @@
 #include <tikz/core/Path.h>
 #include <tikz/core/Style.h>
 #include <tikz/core/Transaction.h>
-#include <tikz/core/UndoSetProperty.h>
 
 QTEST_MAIN(DocumentTest)
 
@@ -318,7 +317,7 @@ void DocumentTest::testTextOpacity()
     QCOMPARE(style->textOpacity(), 0.2);
 
     // the own text opacity has precedence over everything else
-    doc.addUndoItem(new tikz::core::UndoSetProperty(style->uid(), "textOpacity", 0.7));
+    style->setTextOpacity(0.7);
     QCOMPARE(style->textOpacity(), 0.7);
     QVERIFY(doc.tikzCode().contains("text opacity=0.7"));
     doc.undo();
@@ -610,17 +609,15 @@ void DocumentTest::testCancelTransaction()
 
     doc.beginTransaction("Change Node");
     node->setPos(tikz::Pos(2, 2));
-    doc.addUndoItem(new tikz::core::UndoSetProperty(node->uid(), "text", "a"));
+    node->setText("a");
 
     // reverting the changes must not create new undo items
     int changedCount = 0;
     connect(node, &tikz::core::ConfigObject::changed, &doc, [&]() {
         ++changedCount;
-        QVERIFY(doc.undoActive());
     });
     doc.cancelTransaction();
     QCOMPARE(changedCount, 2);
-    QVERIFY(!doc.undoActive());
     doc.finishTransaction();
 
     QCOMPARE(node->pos(), tikz::Pos(1, 1));

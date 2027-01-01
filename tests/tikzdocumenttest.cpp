@@ -15,7 +15,6 @@
 #include <tikz/core/Node.h>
 #include <tikz/core/Path.h>
 #include <tikz/core/Style.h>
-#include <tikz/core/UndoSetProperty.h>
 
 #include <tikz/ui/Editor.h>
 #include <tikz/ui/Document.h>
@@ -148,8 +147,7 @@ void TikzDocumentTest::testPropertyBrowserUndoRedo()
     QCOMPARE(item("Name")->text(1), QString("server"));
 
     // style property, including whether it is marked as modified
-    doc->addUndoItem(new tikz::core::UndoSetProperty(node->style()->uid(), "lineWidth",
-        QVariant::fromValue(tikz::Value(3, tikz::Unit::Point))));
+    node->style()->setLineWidth(tikz::Value(3, tikz::Unit::Point));
     QVERIFY(item("Line Width")->text(1) != oldWidth);
     QVERIFY(isModified("Line Width"));
     const QString newWidth = item("Line Width")->text(1);

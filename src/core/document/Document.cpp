@@ -68,8 +68,6 @@ class DocumentPrivate
         QUrl url;
         // undo manager
         UndoManager * undoManager = nullptr;
-        // flag whether operations should add undo items or not
-        bool undoActive = false;
 
         Unit preferredUnit = Unit::Centimeter;
 
@@ -421,18 +419,6 @@ void Document::finishTransaction()
 bool Document::transactionRunning() const
 {
     return d->undoManager->transactionActive();
-}
-
-bool Document::setUndoActive(bool active)
-{
-    const bool lastState = d->undoActive;
-    d->undoActive = active;
-    return lastState;
-}
-
-bool Document::undoActive() const
-{
-    return d->undoActive;
 }
 
 bool Document::isModified() const
