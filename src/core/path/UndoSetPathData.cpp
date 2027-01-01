@@ -47,14 +47,14 @@ void UndoSetPathData::undo()
 {
     auto path = m_pathUid.entity<Path>();
     Q_ASSERT(path != nullptr);
-    path->setData(m_undoData);
+    path->applyData(m_undoData);
 }
 
 void UndoSetPathData::redo()
 {
     auto path = m_pathUid.entity<Path>();
     Q_ASSERT(path != nullptr);
-    path->setData(m_redoData);
+    path->applyData(m_redoData);
 }
 
 bool UndoSetPathData::mergeWith(const UndoItem * command)

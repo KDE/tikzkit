@@ -377,6 +377,90 @@ void DocumentTest::testSingleUndoItem()
     QCOMPARE(doc.historyModel()->rowCount(), 4);
 }
 
+void DocumentTest::testSettersCreateUndoItems()
+{
+    tikz::core::Document doc;
+    auto node = doc.createNode();
+    auto path = doc.createPath();
+    auto style = doc.createEntity<tikz::core::Style>(tikz::EntityType::Style);
+    const auto nodeStyle = node->styleUid();
+    const auto pathStyle = path->styleUid();
+    QCOMPARE(doc.historyModel()->rowCount(), 3);
+
+    QSignalSpy spy(&doc, &tikz::core::Document::changed);
+
+    // setting the same value again changes nothing
+    node->setText("a");
+    node->setText("a");
+    QCOMPARE(doc.historyModel()->rowCount(), 4);
+    QCOMPARE(spy.count(), 1);
+
+    node->setStyle(style->uid());
+    node->setStyle(style->uid());
+    QCOMPARE(doc.historyModel()->rowCount(), 5);
+    QCOMPARE(spy.count(), 2);
+
+    path->setStyle(style->uid());
+    path->setStyle(style->uid());
+    QCOMPARE(doc.historyModel()->rowCount(), 6);
+    QCOMPARE(spy.count(), 3);
+
+    // without a style, the node has its own default style
+    node->setStyle(tikz::core::Uid());
+    QVERIFY(!node->styleUid().isValid());
+    QVERIFY(node->style());
+    QVERIFY(node->style() != style);
+    QCOMPARE(doc.historyModel()->rowCount(), 7);
+
+    // undo
+    doc.undo();
+    QCOMPARE(node->style(), style);
+    doc.undo();
+    QCOMPARE(path->styleUid(), pathStyle);
+    doc.undo();
+    QCOMPARE(node->styleUid(), nodeStyle);
+    doc.undo();
+    QCOMPARE(node->text(), QString());
+
+    // redo
+    doc.redo();
+    QCOMPARE(node->text(), QString("a"));
+    doc.redo();
+    QCOMPARE(node->style(), style);
+    doc.redo();
+    QCOMPARE(path->style(), style);
+    QCOMPARE(doc.historyModel()->rowCount(), 7);
+}
+
+void DocumentTest::testLoadCreatesNoUndoItems()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QUrl url = QUrl::fromLocalFile(dir.filePath("undo.tikzkit"));
+
+    tikz::core::Document doc;
+    auto node = doc.createNode();
+    node->setText("a");
+    node->setPos(tikz::Pos(1, 2));
+    doc.createPath();
+    QVERIFY(doc.saveAs(url));
+
+    tikz::core::Document loaded;
+    QVERIFY(loaded.load(url));
+    QCOMPARE(loaded.tikzCode(), doc.tikzCode());
+    QCOMPARE(loaded.historyModel()->rowCount(), 0);
+    QVERIFY(!loaded.isModified());
+
+    // restoring a deleted node does not create undo items either
+    const auto uid = loaded.nodes().first();
+    loaded.deleteEntity(uid.entity());
+    loaded.undo();
+    QCOMPARE(uid.entity<tikz::core::Node>()->text(), QString("a"));
+    QCOMPARE(uid.entity<tikz::core::Node>()->pos(), tikz::Pos(1, 2));
+    QCOMPARE(loaded.historyModel()->rowCount(), 1);
+    QVERIFY(!loaded.isModified());
+}
+
 void DocumentTest::testUndoInTransaction()
 {
     tikz::core::Document doc;

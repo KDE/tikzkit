@@ -687,7 +687,7 @@ Node * Document::createNode()
     auto node = createEntity<Node>(tikz::EntityType::Node);
 
     // set the node style
-    addUndoItem(new UndoSetProperty(node->uid(), "style", nodeStyle->uid()));
+    node->setStyle(nodeStyle->uid());
 
     return node;
 }
@@ -703,7 +703,7 @@ Path * Document::createPath()
     auto path = createEntity<Path>(tikz::EntityType::Path);
 
     // set the path style
-    addUndoItem(new UndoSetProperty(path->uid(), "style", pathStyle->uid()));
+    path->setStyle(pathStyle->uid());
 
     return path;
 }

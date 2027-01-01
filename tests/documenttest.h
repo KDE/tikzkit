@@ -22,6 +22,8 @@ private Q_SLOTS:
     void testRenameEntity();
     void testTextOpacity();
     void testSingleUndoItem();
+    void testSettersCreateUndoItems();
+    void testLoadCreatesNoUndoItems();
     void testUndoInTransaction();
     void testCancelTransaction();
 };

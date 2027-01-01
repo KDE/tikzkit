@@ -65,9 +65,14 @@ class TIKZKITCORE_EXPORT Node : public Entity
         bool accept(Visitor & visitor);
 
     //
-    // serialization
+    // internal: changes without an undo step and serialization
     //
-    public:
+    protected:
+        /**
+         * Set the property @p name to @p value without an undo step.
+         */
+        void applyProperty(const QString & name, const QVariant & value) override;
+
         /**
          * Load the state from the @p json object.
          */
@@ -128,8 +133,7 @@ class TIKZKITCORE_EXPORT Node : public Entity
         Uid styleUid() const;
 
         /**
-         * Set the internal style of this node to @p uid.
-         * If the node previously had a valid
+         * Set the style of this node to @p styleUid.
          */
         void setStyle(const Uid & styleUid);
 
@@ -154,10 +158,23 @@ class TIKZKITCORE_EXPORT Node : public Entity
         Node(const Uid & nodeUid);
 
     private:
+        friend class UndoSetNodePos;
+
         /**
          * private default constructor, not implemented
          */
         Node();
+
+        /**
+         * Set the position to @p pos without an undo step. This is not part of
+         * applyProperty(), since the property "pos" has no reference to a node.
+         */
+        void applyMetaPos(const tikz::core::MetaPos & pos);
+
+        /**
+         * Set the style to @p styleUid without an undo step.
+         */
+        void applyStyle(const Uid & styleUid);
 
     private:
         NodePrivate * const d;

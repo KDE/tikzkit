@@ -50,7 +50,6 @@ UndoSetProperty::UndoSetProperty(const Uid & entityUid, const QString & property
         );
         if (!ok) {
             qDebug() << "Unable to check modified state of property" + m_propertyName;
-            entity->setProperty(m_propertyName.toLatin1().data(), m_undoValue);
         }
 
         m_undoValue = (ok && isModified) ? entity->property(propertyName.toLatin1().data()) : QVariant();
@@ -67,40 +66,14 @@ void UndoSetProperty::undo()
 {
     auto entity = m_entityUid.entity();
     Q_ASSERT(entity);
-
-    if (m_undoValue.isValid()) {
-        entity->setProperty(m_propertyName.toLatin1().data(), m_undoValue);
-    } else {
-        const auto info = propertyManager().info(m_propertyName);
-        const bool ok = QMetaObject::invokeMethod(entity,
-                                                  info.resetFunction().toLatin1().data(),
-                                                  Qt::DirectConnection
-        );
-        if (!ok) {
-            qDebug() << "Unable to reset property" + m_propertyName;
-            entity->setProperty(m_propertyName.toLatin1().data(), m_undoValue);
-        }
-    }
+    entity->applyProperty(m_propertyName, m_undoValue);
 }
 
 void UndoSetProperty::redo()
 {
     auto entity = m_entityUid.entity();
     Q_ASSERT(entity);
-
-    if (m_redoValue.isValid()) {
-        entity->setProperty(m_propertyName.toLatin1().data(), m_redoValue);
-    } else {
-        const auto info = propertyManager().info(m_propertyName);
-        const bool ok = QMetaObject::invokeMethod(entity,
-                                                  info.resetFunction().toLatin1().data(),
-                                                  Qt::DirectConnection
-        );
-        if (!ok) {
-            qDebug() << "Unable to reset property" + m_propertyName;
-            entity->setProperty(m_propertyName.toLatin1().data(), m_redoValue);
-        }
-    }
+    entity->applyProperty(m_propertyName, m_redoValue);
 }
 
 bool UndoSetProperty::mergeWith(const UndoItem * command)

@@ -27,6 +27,7 @@
 #include <memory>
 #include <QObject>
 #include <QJsonObject>
+#include <QVariant>
 
 namespace tikz {
 namespace core {
@@ -81,20 +82,47 @@ class TIKZKITCORE_EXPORT Entity : public ConfigObject
         Q_INVOKABLE void unsetObjectName();
 
     //
+    // changing properties
+    //
+    // All public setters create an undo step. They check the new value and then call
+    // changeProperty(). The data is only changed in applyProperty().
+    //
+    protected:
+        /**
+         * Create an undo item that changes the property @p name to @p value.
+         */
+        void changeProperty(const QString & name, const QVariant & value);
+
+        /**
+         * Set the property @p name to @p value without an undo step.
+         * An invalid @p value resets the property.
+         *
+         * Reimplement this function for all properties of a derived class, and call
+         * the base class for all others. Only undo items and the code for loading may
+         * call this function.
+         */
+        virtual void applyProperty(const QString & name, const QVariant & value);
+
+        friend class UndoSetProperty;
+
+    //
     // serialization
     //
     public:
-        /**
-         * Load the state from the @p json object.
-         */
-        void load(const QJsonObject & json);
-
         /**
          * Save the state to the json object.
          */
         QJsonObject save() const;
 
     protected:
+        friend class DeserializeVisitor;
+        friend class UndoDeleteEntity;
+
+        /**
+         * Load the state from the @p json object without an undo step.
+         */
+        void load(const QJsonObject & json);
+
         /**
          * Load the payload state from the @p json object.
          * The default implementation is empty.

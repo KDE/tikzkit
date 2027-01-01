@@ -19,6 +19,7 @@
 
 #include "Entity.h"
 #include "Document.h"
+#include "UndoSetProperty.h"
 
 namespace tikz {
 namespace core {
@@ -67,6 +68,21 @@ bool Entity::objectNameSet() const
 void Entity::unsetObjectName()
 {
     setObjectName(QString());
+}
+
+void Entity::changeProperty(const QString & name, const QVariant & value)
+{
+    document()->addUndoItem(new UndoSetProperty(uid(), name, value));
+}
+
+void Entity::applyProperty(const QString & name, const QVariant & value)
+{
+    if (name == "objectName") {
+        setObjectName(value.toString());
+    } else {
+        // unknown property
+        Q_ASSERT(false);
+    }
 }
 
 void Entity::load(const QJsonObject & json)

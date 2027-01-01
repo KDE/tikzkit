@@ -50,7 +50,7 @@ Path::Path(const Uid & uid)
     : Entity(uid)
     , d(new PathPrivate(uid.document()))
 {
-    setStyle(Uid());
+    applyStyle(Uid());
 }
 
 Path::~Path()
@@ -90,13 +90,22 @@ bool Path::accept(Visitor & visitor)
     return true;
 }
 
+void Path::applyProperty(const QString & name, const QVariant & value)
+{
+    if (name == "style") {
+        applyStyle(value.value<Uid>());
+    } else {
+        Entity::applyProperty(name, value);
+    }
+}
+
 void Path::loadData(const QJsonObject & json)
 {
     ConfigTransaction transaction(this);
 
     if (json.contains("style")) {
         const Uid styleId(json["style"].toString(), document());
-        setStyle(styleId);
+        applyStyle(styleId);
     }
 
     PathData newData(document());
@@ -125,6 +134,15 @@ Uid Path::styleUid() const
 
 void Path::setStyle(const Uid & styleUid)
 {
+    if (d->styleUid != styleUid) {
+        changeProperty("style", QVariant::fromValue(styleUid));
+    }
+}
+
+void Path::applyStyle(const Uid & styleUid)
+{
+    ConfigTransaction transaction(this);
+
     if (!d->styleUid.isValid()) {
         delete d->style;
         d->style = nullptr;
@@ -132,9 +150,8 @@ void Path::setStyle(const Uid & styleUid)
         disconnect(d->styleUid.entity<Style>(), SIGNAL(changed()), this, SLOT(emitChangedIfNeeded()));
     }
 
-    if (styleUid.isValid()) {
-        d->styleUid = styleUid;
-    } else {
+    d->styleUid = styleUid;
+    if (!styleUid.isValid()) {
         d->style = new Style();
         d->style->setParentStyle(document()->style()->uid());
     }
@@ -149,14 +166,7 @@ const PathData & Path::data() const
 
 void Path::setData(const PathData & data)
 {
-    if (d->data == data) {
-        return;
-    }
-
-    if (document()->undoActive()) {
-        applyData(data);
-    } else {
-        // create new undo item, push will call ::redo()
+    if (d->data != data) {
         document()->addUndoItem(new UndoSetPathData(uid(), data));
     }
 }

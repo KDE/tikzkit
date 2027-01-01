@@ -18,11 +18,14 @@
  */
 
 #include "Style.h"
+#include "PropertyManager.h"
 
 #include "Document.h"
 #include "Visitor.h"
 
 #include <QSet>
+
+#include <QDebug>
 
 namespace tikz {
 namespace core {
@@ -179,6 +182,26 @@ void Style::setStyle(const Style * other)
 
     // restore persistent properties
     d->parentStyle = parent;
+}
+
+void Style::applyProperty(const QString & name, const QVariant & value)
+{
+    if (metaObject()->indexOfProperty(name.toLatin1().constData()) < staticMetaObject.propertyOffset()) {
+        Entity::applyProperty(name, value);
+        return;
+    }
+
+    // TODO: the setters of Style do not create undo items yet, so they can be used here
+    bool ok = false;
+    if (value.isValid()) {
+        ok = setProperty(name.toLatin1().constData(), value);
+    } else {
+        const QString resetFunction = propertyManager().info(name).resetFunction();
+        ok = QMetaObject::invokeMethod(this, resetFunction.toLatin1().constData(), Qt::DirectConnection);
+    }
+    if (!ok) {
+        qWarning() << "Unable to change property" << name << "to" << value;
+    }
 }
 
 void Style::loadData(const QJsonObject & json)

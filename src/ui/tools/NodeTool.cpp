@@ -80,7 +80,7 @@ void NodeTool::keyPressEvent(QKeyEvent * event)
         QString text = QInputDialog::getMultiLineText(nullptr, "Set Text", "Enter node text in LaTeX", m_node->node()->text(), &ok);
         if (ok) {
             tikz::core::Transaction transaction(document(), "Change Text");
-            setProp(m_node->uid(), "text", text);
+            m_node->node()->setText(text);
         }
     }
 }

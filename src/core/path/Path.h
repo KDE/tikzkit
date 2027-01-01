@@ -66,9 +66,14 @@ class TIKZKITCORE_EXPORT Path : public Entity
         bool accept(Visitor & visitor);
 
     //
-    // serialization
+    // internal: changes without an undo step and serialization
     //
-    public:
+    protected:
+        /**
+         * Set the property @p name to @p value without an undo step.
+         */
+        void applyProperty(const QString & name, const QVariant & value) override;
+
         /**
          * Load the state from the @p json object.
          */
@@ -96,7 +101,7 @@ class TIKZKITCORE_EXPORT Path : public Entity
         Uid styleUid() const;
 
         /**
-         * Set the internal style of this path to @p uid.
+         * Set the style of this path to @p styleUid.
          */
         void setStyle(const Uid & styleUid);
 
@@ -137,6 +142,8 @@ class TIKZKITCORE_EXPORT Path : public Entity
     // internal
     //
     private:
+        friend class UndoSetPathData;
+
         /**
          * Private default constructor, not implemented
          */
@@ -146,6 +153,11 @@ class TIKZKITCORE_EXPORT Path : public Entity
          * Set the course to @p data without creating an undo item.
          */
         void applyData(const PathData & data);
+
+        /**
+         * Set the style to @p styleUid without an undo step.
+         */
+        void applyStyle(const Uid & styleUid);
 
     private:
         PathPrivate * const d;

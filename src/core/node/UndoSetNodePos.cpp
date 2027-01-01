@@ -50,14 +50,14 @@ void UndoSetNodePos::undo()
     auto node = m_nodeUid.entity<Node>();
     Q_ASSERT(node);
 
-    node->setMetaPos(m_undoPos);
+    node->applyMetaPos(m_undoPos);
 }
 
 void UndoSetNodePos::redo()
 {
     auto node = m_nodeUid.entity<Node>();
     Q_ASSERT(node);
-    node->setMetaPos(m_redoPos);
+    node->applyMetaPos(m_redoPos);
 }
 
 bool UndoSetNodePos::mergeWith(const UndoItem * command)

@@ -77,6 +77,15 @@ class TIKZKITCORE_EXPORT Style : public Entity
          */
         virtual void setStyle(const Style * other);
 
+    //
+    // internal: changes without an undo step and serialization
+    //
+    protected:
+        /**
+         * Set the property @p name to @p value without an undo step.
+         */
+        void applyProperty(const QString & name, const QVariant & value) override;
+
         /**
          * Load the style to a JSON object.
          */
