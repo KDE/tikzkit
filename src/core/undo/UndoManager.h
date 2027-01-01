@@ -102,7 +102,8 @@ public Q_SLOTS:
     void clear();
 
     /**
-     * Add the undo item @p item to the current undo group.
+     * Execute @p item and add it to the current undo group.
+     * Requires a running transaction, see startTransaction().
      */
     void addUndoItem(UndoItem *item);
 
@@ -126,7 +127,7 @@ public:
      * @note startTransaction() and commitTransaction() are ref-counted.
      *       Always make sure these two calls are balanced.
      */
-    void startTransaction(const QString & text = QString());
+    void startTransaction(const QString & text);
 
     /**
      * Cancel the currently pending transaction.

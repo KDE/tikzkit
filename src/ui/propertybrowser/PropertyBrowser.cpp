@@ -31,6 +31,7 @@
 #include <tikz/core/Path.h>
 #include <tikz/core/Style.h>
 #include <tikz/core/PropertyManager.h>
+#include <tikz/core/Transaction.h>
 #include <tikz/core/UndoSetProperty.h>
 
 #include <tikz/ui/View.h>
@@ -315,6 +316,7 @@ public:
 
         auto style = styleForItem(uid);
         if (style) {
+            tikz::core::Transaction transaction(style->document(), "Change " + property->propertyName());
             style->document()->addUndoItem(new tikz::core::UndoSetProperty(style->uid(), name, val));
         }
     }

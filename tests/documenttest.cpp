@@ -366,7 +366,7 @@ void DocumentTest::testSingleUndoItem()
     QCOMPARE(name(1), QString("Move Node"));
 
     QVERIFY(doc.renameEntity(node->uid(), "foo"));
-    QCOMPARE(name(2), QString("Change Property"));
+    QCOMPARE(name(2), QString("Rename"));
 
     // the name of a Transaction has precedence
     {

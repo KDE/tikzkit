@@ -169,6 +169,11 @@ static int undoSteps()
     return s_doc->historyModel()->rowCount();
 }
 
+static QString lastUndoStep()
+{
+    return s_doc->historyModel()->index(undoSteps() - 1, 0).data().toString();
+}
+
 /**
  * Check, that the last change is exactly one undo step from @p before to @p after.
  */
@@ -695,10 +700,12 @@ void PathEditTest::testPropertyBrowser()
     VERIFY_UNDO_REDO(steps, "(0cm, 0cm) to[bend left=0] (4cm, 0cm) -- (4cm, -3cm)",
                             "(0cm, 0cm) to[bend left=45] (4cm, 0cm) -- (4cm, -3cm)");
     QCOMPARE(doubleManager->value(property("Bend Angle")), 45.0);
+    QCOMPARE(lastUndoStep(), QString("Change Bend Angle"));
     s_doc->undo();
     QCOMPARE(doubleManager->value(property("Bend Angle")), 0.0);
     s_doc->redo();
     doubleManager->setValue(property("Looseness"), 2);
+    QCOMPARE(lastUndoStep(), QString("Change Looseness"));
     boolManager->setValue(property("Closed Path"), true);
     QCOMPARE(lastPath(), QString("(0cm, 0cm) to[bend left=45, looseness=2] (4cm, 0cm) -- (4cm, -3cm) -- cycle"));
 
@@ -710,6 +717,7 @@ void PathEditTest::testPropertyBrowser()
     QCOMPARE(doubleManager->value(property("Out Angle")), -90.0);
     QCOMPARE(doubleManager->value(property("In Angle")), 90.0);
     doubleManager->setValue(property("In Angle"), 45);
+    QCOMPARE(lastUndoStep(), QString("Change In Angle"));
     QCOMPARE(lastPath(), QString("(0cm, 0cm) to[bend left=45, looseness=2] (4cm, 0cm)"
                                  " to[out=-90, in=45] (4cm, -3cm) -- cycle"));
 
@@ -717,6 +725,7 @@ void PathEditTest::testPropertyBrowser()
     const auto styleUid = s_doc->pathItems().last()->style()->uid();
     boolManager->setValue(property("Double Line"), true);
     QVERIFY(styleUid.entity<Style>()->doubleLine());
+    QCOMPARE(lastUndoStep(), QString("Change Double Line"));
 
     // nodes have no segments
     browser.setItem(s_doc->nodeItems().first()->uid());

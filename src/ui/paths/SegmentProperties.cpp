@@ -20,7 +20,9 @@
 #include "SegmentProperties.h"
 #include "PathSelection.h"
 
+#include <tikz/core/Document.h>
 #include <tikz/core/Path.h>
+#include <tikz/core/Transaction.h>
 
 namespace tikz {
 namespace ui {
@@ -43,13 +45,16 @@ static const Segment * activeSegment(const PathSelection * selection)
 
 /**
  * Set @p member of the active segment to @p value, if it is a @p Segment.
+ * The undo step is called @p action.
  */
 template <typename Segment>
-static void setMember(PathSelection * selection, qreal Segment::* member, qreal value)
+static void setMember(PathSelection * selection, qreal Segment::* member, qreal value,
+                      const QString & action)
 {
     if (activeSegment<Segment>(selection)) {
         PathData data = selection->path()->data();
         std::get<Segment>(data.segments[selection->activeSegment()]).*member = value;
+        Transaction transaction(selection->path()->document(), action);
         selection->path()->setData(data);
     }
 }
@@ -103,7 +108,7 @@ qreal SegmentProperties::bendAngle() const
 
 void SegmentProperties::setBendAngle(qreal angle)
 {
-    setMember(m_selection, &BendSegment::angle, angle);
+    setMember(m_selection, &BendSegment::angle, angle, "Change Bend Angle");
 }
 
 qreal SegmentProperties::outAngle() const
@@ -114,7 +119,7 @@ qreal SegmentProperties::outAngle() const
 
 void SegmentProperties::setOutAngle(qreal angle)
 {
-    setMember(m_selection, &InOutSegment::out, angle);
+    setMember(m_selection, &InOutSegment::out, angle, "Change Out Angle");
 }
 
 qreal SegmentProperties::inAngle() const
@@ -125,7 +130,7 @@ qreal SegmentProperties::inAngle() const
 
 void SegmentProperties::setInAngle(qreal angle)
 {
-    setMember(m_selection, &InOutSegment::in, angle);
+    setMember(m_selection, &InOutSegment::in, angle, "Change In Angle");
 }
 
 qreal SegmentProperties::looseness() const
@@ -139,8 +144,8 @@ qreal SegmentProperties::looseness() const
 
 void SegmentProperties::setLooseness(qreal looseness)
 {
-    setMember(m_selection, &BendSegment::looseness, looseness);
-    setMember(m_selection, &InOutSegment::looseness, looseness);
+    setMember(m_selection, &BendSegment::looseness, looseness, "Change Looseness");
+    setMember(m_selection, &InOutSegment::looseness, looseness, "Change Looseness");
 }
 
 bool SegmentProperties::isClosed() const

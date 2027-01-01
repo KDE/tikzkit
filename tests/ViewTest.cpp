@@ -30,12 +30,15 @@
 #include <tikz/ui/ZoomController.h>
 
 #include <QAbstractItemModel>
+#include <QApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QInputDialog>
 #include <QQuickView>
 #include <QScrollBar>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QWheelEvent>
 
 #include <memory>
@@ -422,6 +425,27 @@ void ViewTest::testRotateNode()
     // now, the handle is at the right side, and rotates counterclockwise
     drag(cm(1.5, -2), cm(1.5, -0.5));
     QCOMPARE(node->style()->rotation(), 135.0);
+}
+
+void ViewTest::testSetText()
+{
+    NodeItem * node = createNode(cm(0, -2));
+    click(cm(0.5, -1.5));
+    const int steps = s_doc->historyModel()->rowCount();
+
+    // T opens a dialog, which blocks until it is closed
+    QTimer::singleShot(100, s_view.get(), []() {
+        auto dialog = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
+        QVERIFY(dialog);
+        dialog->setTextValue("server");
+        dialog->accept();
+    });
+    QTest::keyClick(s_renderer->quickView(), Qt::Key_T);
+    QCOMPARE(node->node()->text(), QString("server"));
+
+    auto history = s_doc->historyModel();
+    QCOMPARE(history->rowCount(), steps + 1);
+    QCOMPARE(history->index(steps, 0).data().toString(), QString("Change Text"));
 }
 
 // kate: indent-width 4; replace-tabs on;

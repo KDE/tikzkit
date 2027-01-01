@@ -214,15 +214,14 @@ void UndoManager::addUndoItem(UndoItem * item)
 {
     Q_ASSERT(item);
 
-    // if a transaction was canceled, there is no pending undo group.
+    Q_ASSERT(transactionActive());
+
+    // if the transaction was canceled, there is no pending undo group.
     // In this case, just delete the item.
-    if (d->transactionRefCount > 0 && !d->currentUndoGroup) {
+    if (!d->currentUndoGroup) {
         delete item;
         return;
     }
-
-    startTransaction();
-    Q_ASSERT(d->currentUndoGroup != nullptr);
 
     // execute redo action
     const bool wasActive = document()->setUndoActive(true);
@@ -233,8 +232,6 @@ void UndoManager::addUndoItem(UndoItem * item)
     // WARNING: This might merge the item with an already existing item.
     //          Therefore the item pointer may be a dangling pointer afterwards!
     d->currentUndoGroup->addItem(item);
-
-    commitTransaction();
 }
 
 QList<UndoGroup*> UndoManager::undoGroups() const

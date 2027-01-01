@@ -51,6 +51,7 @@ private Q_SLOTS:
     void testMoveHandle();
     void testResizeNode();
     void testRotateNode();
+    void testSetText();
 };
 
 #endif // TIKZKIT_VIEW_TEST_H

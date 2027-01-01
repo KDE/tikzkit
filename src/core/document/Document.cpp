@@ -388,8 +388,9 @@ QString Document::tikzCode()
 
 void Document::addUndoItem(tikz::core::UndoItem * undoItem)
 {
-    // Without a running transaction, the item is an undo step on its own with the
-    // name of the item. Further, changed() is emitted after the item was added.
+    // Usually, the caller already started a transaction with a better name. Without
+    // it, the item is an undo step on its own with the name of the item. In both
+    // cases, changed() is emitted after the item was added.
     Transaction transaction(this, undoItem->text());
     d->undoManager->addUndoItem(undoItem);
 }
@@ -788,6 +789,7 @@ bool Document::renameEntity(const Uid & uid, const QString & name, QString * err
     }
 
     if (uid.entity()->objectName() != newName) {
+        Transaction transaction(this, "Rename");
         addUndoItem(new UndoSetProperty(uid, "objectName", newName));
     }
 
