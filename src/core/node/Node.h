@@ -41,7 +41,7 @@ class TIKZKITCORE_EXPORT Node : public Entity
     Q_OBJECT
     Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged)
     Q_PROPERTY(tikz::Pos pos READ pos WRITE setPos)
-    Q_PROPERTY(Uid style READ styleUid WRITE setStyle)
+    Q_PROPERTY(Uid style READ styleUid)
 
     public:
         /**
@@ -132,11 +132,6 @@ class TIKZKITCORE_EXPORT Node : public Entity
          */
         Uid styleUid() const;
 
-        /**
-         * Set the style of this node to @p styleUid.
-         */
-        void setStyle(const Uid & styleUid);
-
     Q_SIGNALS:
         /**
          * This signal is emitted whenever this node's text changed.
@@ -156,6 +151,12 @@ class TIKZKITCORE_EXPORT Node : public Entity
          * @param styleUid unique id of the style this
          */
         Node(const Uid & nodeUid);
+
+        /**
+         * Set the style of this node to @p styleUid. Only called once by
+         * Document::createNode(), since each node owns its style.
+         */
+        void setStyle(const Uid & styleUid);
 
     private:
         friend class UndoSetNodePos;

@@ -42,7 +42,7 @@ class PathPrivate;
 class TIKZKITCORE_EXPORT Path : public Entity
 {
     Q_OBJECT
-    Q_PROPERTY(Uid style READ styleUid WRITE setStyle)
+    Q_PROPERTY(Uid style READ styleUid)
 
     public:
         /**
@@ -101,11 +101,6 @@ class TIKZKITCORE_EXPORT Path : public Entity
         Uid styleUid() const;
 
         /**
-         * Set the style of this path to @p styleUid.
-         */
-        void setStyle(const Uid & styleUid);
-
-        /**
          * Returns the course of this path: its start and all segments.
          */
         const PathData & data() const;
@@ -130,6 +125,12 @@ class TIKZKITCORE_EXPORT Path : public Entity
          * @param uid unique id of the path
          */
         Path(const Uid & uid);
+
+        /**
+         * Set the style of this path to @p styleUid. Only called once by
+         * Document::createPath(), since each path owns its style.
+         */
+        void setStyle(const Uid & styleUid);
 
         /**
          * This function is called for all paths to notify that @p node is

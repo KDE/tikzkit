@@ -694,7 +694,7 @@ Node * Document::createNode()
     Transaction transaction(this, "Create Node");
 
     // create node style
-    auto nodeStyle = createEntity(tikz::EntityType::Style);
+    auto nodeStyle = createStyle();
 
     // create node
     auto node = createEntity<Node>(tikz::EntityType::Node);
@@ -710,7 +710,7 @@ Path * Document::createPath()
     Transaction transaction(this, "Create Path");
 
     // create path style
-    auto pathStyle = createEntity(tikz::EntityType::Style);
+    auto pathStyle = createStyle();
 
     // create path
     auto path = createEntity<Path>(tikz::EntityType::Path);
@@ -719,6 +719,13 @@ Path * Document::createPath()
     path->setStyle(pathStyle->uid());
 
     return path;
+}
+
+Style * Document::createStyle()
+{
+    Transaction transaction(this, "Create Style");
+
+    return createEntity<Style>(tikz::EntityType::Style);
 }
 
 Entity * Document::entity(const tikz::core::Uid & uid) const

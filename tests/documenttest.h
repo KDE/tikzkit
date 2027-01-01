@@ -23,6 +23,7 @@ private Q_SLOTS:
     void testTextOpacity();
     void testSingleUndoItem();
     void testSettersCreateUndoItems();
+    void testOwnStyle();
     void testStyleProperties_data();
     void testStyleProperties();
     void testStyleWithoutDocument();

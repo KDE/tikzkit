@@ -74,7 +74,7 @@ void MetaPosTest::testMetaPosWithNode()
 {
     tikz::core::Document doc;
     tikz::core::MetaPos m(&doc);
-    auto n = doc.createEntity<tikz::core::Node>(tikz::EntityType::Node);
+    auto n = doc.createNode();
 
     // set distinct node position
     n->setPos(tikz::Pos(5, 5));
@@ -138,7 +138,7 @@ void MetaPosTest::testSet0()
 {
     tikz::core::Document doc;
     tikz::core::MetaPos m(&doc);
-    auto n = doc.createEntity<tikz::core::Node>(tikz::EntityType::Node);
+    auto n = doc.createNode();
 
 
     // set distinct node position
@@ -178,7 +178,7 @@ void MetaPosTest::testMetaPosPtr()
     QVERIFY(m1 != m2);
 
     // now test with Node
-    auto n = doc.createEntity<tikz::core::Node>(tikz::EntityType::Node);
+    auto n = doc.createNode();
 
 
     m1->setNode(n);
@@ -193,10 +193,10 @@ void MetaPosTest::testToString()
 {
     tikz::core::Document doc;
     tikz::core::MetaPos m(&doc);
-    auto n = doc.createEntity<tikz::core::Node>(tikz::EntityType::Node);
+    auto n = doc.createNode();
 
 
-    QCOMPARE(n->uid(), tikz::core::Uid(2, &doc));
+    QCOMPARE(n->uid(), tikz::core::Uid(3, &doc));
     QCOMPARE(m.toString(), QString("(0pt, 0pt)"));
 
     m.setPos(tikz::Pos(3, 3, tikz::Unit::Centimeter));
@@ -208,16 +208,16 @@ void MetaPosTest::testToString()
     // now test with Node
     m.setNode(n);
     QVERIFY(m.anchor().isEmpty());
-    QCOMPARE(m.toString(), QString("(2)"));
+    QCOMPARE(m.toString(), QString("(3)"));
     n->setPos(tikz::Pos(-112.2423, 3478.3434, tikz::Unit::Millimeter));
     QCOMPARE(n->metaPos().toString(), QString("(-112.2423mm, 3478.3434mm)"));
     QCOMPARE(m.pos().toString(), QString("(-112.2423mm, 3478.3434mm)"));
-    QCOMPARE(m.toString(), QString("(2)"));
+    QCOMPARE(m.toString(), QString("(3)"));
 
     m.setAnchor("center");
-    QCOMPARE(m.toString(), QString("(2.center)"));
+    QCOMPARE(m.toString(), QString("(3.center)"));
     m.setAnchor("north east");
-    QCOMPARE(m.toString(), QString("(2.north east)"));
+    QCOMPARE(m.toString(), QString("(3.north east)"));
 
     // unset Node again
     m.setPos(tikz::Pos(3, 3, tikz::Unit::Centimeter));
@@ -230,22 +230,22 @@ void MetaPosTest::testFromString()
 {
     tikz::core::Document doc;
     tikz::core::MetaPos m(&doc);
-    auto n = doc.createEntity<tikz::core::Node>(tikz::EntityType::Node);
+    auto n = doc.createNode();
 
-    QCOMPARE(n->uid(), tikz::core::Uid(2, &doc));
+    QCOMPARE(n->uid(), tikz::core::Uid(3, &doc));
     m.fromString("(-3cm, 4cm)");
     QCOMPARE(m.toString(), QString("(-3cm, 4cm)"));
 
     m.fromString("(-3pt, 4cm)");
     QCOMPARE(m.toString(), QString("(-3pt, 4cm)"));
 
-    m.fromString("(2)");
-    QCOMPARE(m.toString(), QString("(2)"));
+    m.fromString("(3)");
+    QCOMPARE(m.toString(), QString("(3)"));
     QCOMPARE(m.node(), n);
     QVERIFY(m.anchor().isEmpty());
 
-    m.fromString("(2.south)");
-    QCOMPARE(m.toString(), QString("(2.south)"));
+    m.fromString("(3.south)");
+    QCOMPARE(m.toString(), QString("(3.south)"));
     QCOMPARE(m.node(), n);
     QCOMPARE(m.anchor(), QString("south"));
 

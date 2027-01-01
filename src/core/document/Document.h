@@ -328,24 +328,20 @@ class TIKZKITCORE_EXPORT Document : public Entity
     //
     public:
         /**
-         * Creates a new style associated with this document.
-         * If the style is not needed anymore, delete it with deleteEntity().
-         */
-        Entity * createEntity(tikz::EntityType type);
-
-        /**
-         * Templated helper function for creating entities.
-         */
-        template<typename T>
-        T * createEntity(tikz::EntityType type)
-        {
-            return qobject_cast<T*>(createEntity(type));
-        }
-
-        /**
-         * Helper function to create a Node.
+         * Create a node with its own style.
          */
         Node * createNode();
+
+        /**
+         * Create a path with its own style.
+         */
+        Path * createPath();
+
+        /**
+         * Create a style that inherits from the style of the document. Use it as
+         * parent of other styles, see Style::setParentStyle().
+         */
+        Style * createStyle();
 
         /**
          * Remove @p entity from the document by deleting the entity object.
@@ -361,10 +357,18 @@ class TIKZKITCORE_EXPORT Document : public Entity
          */
         void deleteEntity(Entity * entity);
 
+    private:
         /**
-         * Helper function to create a Path.
+         * Create an entity of @p type with an undo step. Nodes and paths do not
+         * have a style yet.
          */
-        Path * createPath();
+        template<typename T>
+        T * createEntity(tikz::EntityType type)
+        {
+            return qobject_cast<T*>(createEntity(type));
+        }
+
+        Entity * createEntity(tikz::EntityType type);
 
     //
     // internal: raw changes of the document
@@ -372,7 +376,7 @@ class TIKZKITCORE_EXPORT Document : public Entity
     // Functions called apply...() only change the data and emit changed(). They
     // neither create undo items, nor call functions that create undo items.
     // Therefore, only undo items and the code for loading may call them. All others
-    // use the public functions, here createEntity() and deleteEntity().
+    // use the public functions, e.g. createNode() and deleteEntity().
     //
     protected:
         /**

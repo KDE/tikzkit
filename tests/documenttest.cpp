@@ -381,55 +381,57 @@ void DocumentTest::testSettersCreateUndoItems()
 {
     tikz::core::Document doc;
     auto node = doc.createNode();
-    auto path = doc.createPath();
-    auto style = doc.createEntity<tikz::core::Style>(tikz::EntityType::Style);
-    const auto nodeStyle = node->styleUid();
-    const auto pathStyle = path->styleUid();
-    QCOMPARE(doc.historyModel()->rowCount(), 3);
+    auto parent = doc.createStyle();
+    QCOMPARE(doc.historyModel()->rowCount(), 2);
 
     QSignalSpy spy(&doc, &tikz::core::Document::changed);
 
     // setting the same value again changes nothing
     node->setText("a");
     node->setText("a");
-    QCOMPARE(doc.historyModel()->rowCount(), 4);
+    QCOMPARE(doc.historyModel()->rowCount(), 3);
     QCOMPARE(spy.count(), 1);
 
-    node->setStyle(style->uid());
-    node->setStyle(style->uid());
-    QCOMPARE(doc.historyModel()->rowCount(), 5);
+    node->style()->setParentStyle(parent->uid());
+    node->style()->setParentStyle(parent->uid());
+    QCOMPARE(doc.historyModel()->rowCount(), 4);
     QCOMPARE(spy.count(), 2);
 
-    path->setStyle(style->uid());
-    path->setStyle(style->uid());
-    QCOMPARE(doc.historyModel()->rowCount(), 6);
-    QCOMPARE(spy.count(), 3);
-
-    // without a style, the node has its own default style
-    node->setStyle(tikz::core::Uid());
-    QVERIFY(!node->styleUid().isValid());
-    QVERIFY(node->style());
-    QVERIFY(node->style() != style);
-    QCOMPARE(doc.historyModel()->rowCount(), 7);
-
-    // undo
     doc.undo();
-    QCOMPARE(node->style(), style);
-    doc.undo();
-    QCOMPARE(path->styleUid(), pathStyle);
-    doc.undo();
-    QCOMPARE(node->styleUid(), nodeStyle);
+    QCOMPARE(node->style()->parentStyle(), doc.style()->uid());
     doc.undo();
     QCOMPARE(node->text(), QString());
 
-    // redo
     doc.redo();
     QCOMPARE(node->text(), QString("a"));
     doc.redo();
-    QCOMPARE(node->style(), style);
+    QCOMPARE(node->style()->parentStyle(), parent->uid());
+    QCOMPARE(doc.historyModel()->rowCount(), 4);
+}
+
+void DocumentTest::testOwnStyle()
+{
+    // each node and path has its own style, which cannot be replaced from outside
+    tikz::core::Document doc;
+    const auto node = doc.createNode()->uid();
+    const auto path = doc.createPath()->uid();
+    QCOMPARE(doc.historyModel()->rowCount(), 2);
+    const auto nodeStyle = node.entity<tikz::core::Node>()->styleUid();
+    const auto pathStyle = path.entity<tikz::core::Path>()->styleUid();
+    QVERIFY(nodeStyle.isValid());
+    QVERIFY(pathStyle.isValid());
+    QVERIFY(nodeStyle != pathStyle);
+    QVERIFY(!node.entity()->setProperty("style", QVariant::fromValue(pathStyle)));
+    QVERIFY(!path.entity()->setProperty("style", QVariant::fromValue(nodeStyle)));
+
+    // same style after undo and redo
+    doc.undo();
+    doc.undo();
+    QVERIFY(doc.entities().isEmpty());
     doc.redo();
-    QCOMPARE(path->style(), style);
-    QCOMPARE(doc.historyModel()->rowCount(), 7);
+    doc.redo();
+    QCOMPARE(node.entity<tikz::core::Node>()->styleUid(), nodeStyle);
+    QCOMPARE(path.entity<tikz::core::Path>()->styleUid(), pathStyle);
 }
 
 void DocumentTest::testStyleProperties_data()
@@ -707,7 +709,7 @@ void DocumentTest::testDeleteParentStyle()
     tikz::core::Document doc;
     QVector<tikz::core::Uid> uids;
     for (int i = 0; i < 4; ++i) {
-        uids.append(doc.createEntity(tikz::EntityType::Style)->uid());
+        uids.append(doc.createStyle()->uid());
     }
     auto style = [&uids](int i) { return uids[i].entity<tikz::core::Style>(); };
     style(1)->setParentStyle(uids[0]);
