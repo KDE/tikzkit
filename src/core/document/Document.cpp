@@ -421,7 +421,7 @@ void Document::cancelTransaction()
     d->undoManager->cancelTransaction();
 }
 
-void Document::finishTransaction()
+void Document::commitTransaction()
 {
     // first pass call to undo mananger
     d->undoManager->commitTransaction();

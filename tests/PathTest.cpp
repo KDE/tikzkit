@@ -151,7 +151,7 @@ void PathTest::testMerge()
         data.start = cm(&doc, i, 0);
         path->setData(data);
     }
-    doc.finishTransaction();
+    doc.commitTransaction();
 
     const auto model = doc.historyModel();
     QCOMPARE(model->rowCount(), oldCount + 1);
@@ -170,7 +170,7 @@ void PathTest::testMerge()
     path->setData(data);
     doc.cancelTransaction();
     path->setData(data);
-    doc.finishTransaction();
+    doc.commitTransaction();
     QCOMPARE(path->data().start, cm(&doc, 5, 0));
 }
 

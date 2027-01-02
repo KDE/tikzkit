@@ -50,7 +50,7 @@ void Transaction::cancel()
 void Transaction::finish()
 {
     if (m_document) {
-        m_document->finishTransaction();
+        m_document->commitTransaction();
         m_document = nullptr;
     }
 }

@@ -590,7 +590,7 @@ void DocumentTest::testUndoInTransaction()
     node->setPos(tikz::Pos(3, 3));
     doc.undo();
     QCOMPARE(node->pos(), tikz::Pos(3, 3));
-    doc.finishTransaction();
+    doc.commitTransaction();
 
     // afterwards, both work again
     QCOMPARE(doc.historyModel()->rowCount(), 3);
@@ -620,7 +620,7 @@ void DocumentTest::testCancelTransaction()
     });
     doc.cancelTransaction();
     QCOMPARE(changedCount, 2);
-    doc.finishTransaction();
+    doc.commitTransaction();
 
     QCOMPARE(node->pos(), tikz::Pos(1, 1));
     QCOMPARE(node->text(), QString());

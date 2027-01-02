@@ -165,7 +165,7 @@ class TIKZKITCORE_EXPORT Document : public Entity
          * undo items, which are added to this group. Without a running
          * transaction, each change is an undo step on its own.
          *
-         * Each beginTransaction() must have a matching finishTransaction().
+         * Each beginTransaction() must have a matching commitTransaction().
          * The calls may be nested.
          */
         void beginTransaction(const QString & name);
@@ -177,9 +177,9 @@ class TIKZKITCORE_EXPORT Document : public Entity
         void cancelTransaction();
 
         /**
-         * Finish currently running transaction.
+         * Commit the currently running transaction.
          */
-        void finishTransaction();
+        void commitTransaction();
 
         /**
          * Check whether a transaction is currently running.

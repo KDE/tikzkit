@@ -156,7 +156,7 @@ View * DocumentPrivate::createView(QWidget * parent,
     item2->style()->setShape(tikz::Shape::ShapeRectangle);
     item2->style()->setInnerSep(2.0_mm);
     item2->node()->setText("$\\Leftrightarrow$");
-    finishTransaction();
+    commitTransaction();
 
     beginTransaction("Create Paths");
 
@@ -168,7 +168,7 @@ View * DocumentPrivate::createView(QWidget * parent,
     edge->style()->setArrowTail(tikz::Arrow::LatexArrow);
     edge->style()->setArrowHead(tikz::Arrow::ToArrow);
     connectNodes(edge, item1->node(), item2->node());
-    finishTransaction();
+    commitTransaction();
 
 #if 0
     item1 = m_doc->createNodeItem();
@@ -392,7 +392,7 @@ View * DocumentPrivate::createView(QWidget * parent,
         edge->style()->setArrowHead(tikz::Arrow::LatexArrow);
         edge->style()->setPenColor(QColor(128, 128, 128));
 
-        finishTransaction();
+        commitTransaction();
     }
 //END DEBUG
 
