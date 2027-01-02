@@ -24,6 +24,7 @@
 #include "Node.h"
 
 #include <QDebug>
+#include <QRegularExpression>
 
 namespace tikz {
 namespace core {
@@ -100,6 +101,69 @@ void MetaPos::fromString(const QString & str)
         }
         d->endChange();
     }
+}
+
+QString MetaPos::toTikz() const
+{
+    if (! node()) {
+        return toString();
+    }
+    return "(" + node()->objectName() + (d->anchor.isEmpty() ? QString() : "." + d->anchor) + ")";
+}
+
+/**
+ * Convert @p str to a Value, e.g. "3", "-3.5cm" or "12 pt".
+ */
+static std::optional<tikz::Value> valueFromTikz(const QString & str)
+{
+    static const QRegularExpression re("^([-+]?(?:\\d+\\.?\\d*|\\.\\d+))\\s*(pt|mm|cm|in)?$");
+    const auto match = re.match(str.trimmed());
+    if (! match.hasMatch()) {
+        return std::nullopt;
+    }
+    const QString unit = match.captured(2);
+    return tikz::Value::fromString(match.captured(1) + (unit.isEmpty() ? QString("cm") : unit));
+}
+
+std::optional<MetaPos> MetaPos::fromTikz(const QString & str, Document * document, QString * errorString)
+{
+    const auto fail = [errorString](const QString & error) {
+        if (errorString) {
+            *errorString = error;
+        }
+        return std::nullopt;
+    };
+
+    QString text = str.trimmed();
+    if (text.startsWith('(') && text.endsWith(')')) {
+        text = text.mid(1, text.size() - 2).trimmed();
+    }
+
+    MetaPos pos(document);
+
+    // coordinate
+    if (text.contains(',')) {
+        const auto x = valueFromTikz(text.section(',', 0, 0));
+        const auto y = valueFromTikz(text.section(',', 1));
+        if (! x || ! y) {
+            return fail(QObject::tr("'%1' is not a valid coordinate. Example: (3cm, -2.5cm)").arg(str));
+        }
+        pos.setPos(tikz::Pos(*x, *y));
+        return pos;
+    }
+
+    // node with optional anchor
+    const QString name = text.section('.', 0, 0).trimmed();
+    const QString anchor = text.section('.', 1).simplified();
+    for (const Uid & uid : document->nodes()) {
+        auto node = uid.entity<Node>();
+        if (node->objectName() == name) {
+            pos.setNode(node);
+            pos.setAnchor(anchor);
+            return pos;
+        }
+    }
+    return fail(QObject::tr("There is no node called '%1'.").arg(name));
 }
 
 MetaPos & MetaPos::operator=(const MetaPos & other)

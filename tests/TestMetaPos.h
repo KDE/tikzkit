@@ -37,6 +37,8 @@ private Q_SLOTS:
     void testMetaPosPtr();
     void testToString();
     void testFromString();
+    void testTikz();
+    void testInvalidTikz();
 
 public Q_SLOTS:
     void changedEmitted();

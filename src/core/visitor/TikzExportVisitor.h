@@ -90,13 +90,6 @@ class TikzExportVisitor : public Visitor
     //
     private:
         /**
-         * Returns the TikZ coordinate of @p metaPos, e.g. "(n1.north)".
-         * In contrast to MetaPos::toString(), this uses the
-         * objectName() of the node, and not its Uid.
-         */
-        QString coordinate(const MetaPos & metaPos) const;
-
-        /**
          * Returns the TikZ code of @p segment, e.g. "-| (n1.north)".
          */
         QString segmentCode(const PathSegment & segment) const;

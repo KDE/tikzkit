@@ -15,6 +15,7 @@ private Q_SLOTS:
     void documentTest();
     void testRenameInPropertyBrowser();
     void testPropertyBrowserUndoRedo();
+    void testPosition();
     void testPropertyBrowserDelete();
     void testChangeShape();
 };

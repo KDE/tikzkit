@@ -24,6 +24,8 @@
 #include "tikz_export.h"
 #include "Pos.h"
 
+#include <optional>
+
 #include <QSharedPointer>
 
 namespace tikz {
@@ -103,6 +105,24 @@ class TIKZKITCORE_EXPORT MetaPos
          * Set this MetaPos from @p str by converting the string.
          */
         void fromString(const QString & str);
+
+        /**
+         * Returns this position in TikZ syntax, e.g. "(3cm, 6cm)" or "(n1.north)".
+         * In contrast to toString(), this uses the objectName() of the node, and
+         * not its Uid.
+         */
+        QString toTikz() const;
+
+        /**
+         * Convert @p str in TikZ syntax to a MetaPos in @p document. Same as in
+         * TikZ, numbers without unit are in cm. The parentheses are optional.
+         *
+         * Use this function for text entered by the user. If @p str is invalid,
+         * nothing is returned and the reason is written to @p errorString.
+         * @note The anchor is not checked, since it depends on the shape.
+         */
+        static std::optional<MetaPos> fromTikz(const QString & str, Document * document,
+                                               QString * errorString = nullptr);
 
     //
     // operators

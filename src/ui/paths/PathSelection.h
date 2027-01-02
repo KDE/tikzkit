@@ -28,6 +28,7 @@
 
 namespace tikz {
 namespace core {
+class MetaPos;
 class Path;
 }
 
@@ -97,6 +98,11 @@ public:
      * Insert a point into the active segment close to @p pos.
      */
     void insertPoint(const QPointF & pos);
+
+    /**
+     * Move the active point to @p pos, which may also be a node.
+     */
+    void movePoint(const tikz::core::MetaPos & pos);
 
     /**
      * Returns true, if there is an active point and the path has a point left

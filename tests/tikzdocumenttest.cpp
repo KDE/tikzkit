@@ -1,6 +1,7 @@
 #include "tikzdocumenttest.h"
 
 #include <QtTest/QTest>
+#include <QAbstractItemModel>
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
@@ -103,6 +104,89 @@ void TikzDocumentTest::testRenameInPropertyBrowser()
     // the document has no name
     browser.setItem(doc->uid());
     QVERIFY(tree->findItems("Name", Qt::MatchExactly).isEmpty());
+}
+
+void TikzDocumentTest::testPosition()
+{
+    auto doc = tikz::ui::Editor::instance()->createDocument(nullptr);
+    auto other = doc->createNodeItem()->node();
+    auto node = doc->createNodeItem()->node();
+    QCOMPARE(other->objectName(), QString("n1"));
+    node->setPos(tikz::Pos(3, 2, tikz::Unit::Centimeter));
+
+    tikz::ui::PropertyBrowser browser;
+    browser.setItem(node->uid());
+    browser.show();
+    auto tree = browser.findChild<QTreeWidget *>();
+    QVERIFY(tree);
+    auto position = [tree]() {
+        return tree->findItems("Position", Qt::MatchExactly).value(0);
+    };
+    QVERIFY(position());
+    QCOMPARE(position()->childCount(), 2);
+    QCOMPARE(position()->child(0)->text(0), QString("x"));
+    QCOMPARE(position()->child(1)->text(0), QString("y"));
+    QVERIFY(!position()->isExpanded());
+    position()->setExpanded(true);
+
+    auto shown = [&]() {
+        return position()->text(1) + " " + position()->child(0)->text(1) + " " + position()->child(1)->text(1);
+    };
+    QCOMPARE(shown(), QString("(3cm, 2cm) 3cm 2cm"));
+
+    // enter @p text in the value column of @p item
+    auto type = [tree](QTreeWidgetItem * item, const QString & text) {
+        tree->editItem(item, 1);
+        auto editor = tree->findChild<QLineEdit *>();
+        QVERIFY(editor);
+        editor->selectAll();
+        QTest::keyClicks(editor, text);
+        QTest::keyClick(editor, Qt::Key_Return);
+        QTRY_VERIFY(!tree->findChild<QLineEdit *>());
+    };
+
+    // each change is one undo step
+    const int steps = doc->historyModel()->rowCount();
+    type(position()->child(0), "4.5cm");
+    QCOMPARE(shown(), QString("(4.5cm, 2cm) 4.5cm 2cm"));
+    type(position()->child(1), "-30mm");
+    QCOMPARE(shown(), QString("(4.5cm, -30mm) 4.5cm -30mm"));
+    type(position(), "(1, -2.25cm)");
+    QCOMPARE(shown(), QString("(1cm, -2.25cm) 1cm -2.25cm"));
+    QCOMPARE(node->pos(), tikz::Pos(1, -2.25, tikz::Unit::Centimeter));
+    QCOMPARE(doc->historyModel()->rowCount(), steps + 3);
+    QCOMPARE(doc->historyModel()->index(steps, 0).data().toString(), QString("Move Node"));
+
+    doc->undo();
+    QCOMPARE(shown(), QString("(4.5cm, -30mm) 4.5cm -30mm"));
+    doc->undo();
+    doc->undo();
+    QCOMPARE(shown(), QString("(3cm, 2cm) 3cm 2cm"));
+    doc->redo();
+    QCOMPARE(shown(), QString("(4.5cm, 2cm) 4.5cm 2cm"));
+
+    // rejected: the old position is shown again. A node cannot be attached to a node.
+    for (const QString & text : {"(3cm, 2xy)", "n1", "foo"}) {
+        QToolTip::hideText();
+        type(position(), text);
+        QCOMPARE(shown(), QString("(4.5cm, 2cm) 4.5cm 2cm"));
+        QCOMPARE(node->pos(), tikz::Pos(4.5, 2, tikz::Unit::Centimeter));
+        QTRY_VERIFY(QToolTip::isVisible());
+    }
+    QVERIFY(doc->redoAvailable());
+
+    // moved somewhere else, e.g. with the mouse
+    node->setPos(tikz::Pos(7, 8, tikz::Unit::Millimeter));
+    QCOMPARE(shown(), QString("(7mm, 8mm) 7mm 8mm"));
+
+    // stays expanded for the next node, the document has no position
+    browser.setItem(other->uid());
+    QVERIFY(position()->isExpanded());
+    browser.setItem(doc->uid());
+    QVERIFY(!position());
+    browser.setItem(node->uid());
+    QVERIFY(position()->isExpanded());
+    doc->deleteNodeItem(doc->nodeItems().last());
 }
 
 void TikzDocumentTest::testPropertyBrowserUndoRedo()

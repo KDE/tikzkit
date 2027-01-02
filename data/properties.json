@@ -117,6 +117,16 @@
             "maximum" : "1000mm",
             "singleStep" : 0.1
         },
+        "pos" : {
+            "type" : "metapos",
+            "title" : "Position",
+            "description" : "Position of the center of the node"
+        },
+        "point" : {
+            "type" : "metapos",
+            "title" : "Point",
+            "description" : "Position of the active point of the path: a coordinate or a node"
+        },
         "closed" : {
             "type" : "bool",
             "title" : "Closed Path",

@@ -42,6 +42,7 @@
 #include <QAction>
 #include <QDir>
 #include <QFileInfo>
+#include <QLineEdit>
 #include <QMenu>
 #include <QPointer>
 #include <QQuickView>
@@ -655,6 +656,92 @@ void PathEditTest::testCloseWhileDrawing()
     createPath({{0, 0}, {3, 0}});
     click(pt(1, 0));
     cleanup();
+}
+
+void PathEditTest::testPointInPropertyBrowser()
+{
+    createPath({{0, 0}, {4, 0}, {4, -3}});
+    auto nodeItem = s_doc->createNodeItem();
+    auto node = nodeItem->node();
+    nodeItem->setPos(tikz::Pos(-3, -3, tikz::Unit::Centimeter));
+    nodeItem->style()->setMinimumWidth(2.0_cm);
+    nodeItem->style()->setMinimumHeight(1.0_cm);
+    nodeItem->style()->setOuterSep(0.0_cm);
+    nodeItem->style()->setShape(tikz::Shape::ShapeRectangle);
+    QVERIFY(s_doc->renameEntity(node->uid(), "server"));
+    const auto path = [](const QString & end) {
+        return "(0cm, 0cm) -- (4cm, 0cm) -- " + end;
+    };
+
+    PropertyBrowser browser;
+    browser.setView(s_view.get());
+    browser.show();
+    auto tree = browser.findChild<QTreeWidget *>();
+    QVERIFY(tree);
+    click(pt(1, 0));
+
+    // no point is active
+    const auto items = tree->findItems("Point", Qt::MatchExactly);
+    QCOMPARE(items.size(), 1);
+    auto point = items.first();
+    auto x = point->child(0);
+    auto y = point->child(1);
+    QCOMPARE(point->text(1), QString());
+    QVERIFY(point->isDisabled());
+
+    click(pt(4, -3));
+    QCOMPARE(point->text(1), QString("(4cm, -3cm)"));
+    QCOMPARE(x->text(1) + " " + y->text(1), QString("4cm -3cm"));
+    QVERIFY(!point->isDisabled() && !x->isDisabled() && !y->isDisabled());
+
+    // enter @p text in the value column of @p item
+    auto type = [tree](QTreeWidgetItem * item, const QString & text) {
+        tree->editItem(item, 1);
+        auto editor = tree->findChild<QLineEdit *>();
+        QVERIFY(editor);
+        editor->selectAll();
+        QTest::keyClicks(editor, text);
+        QTest::keyClick(editor, Qt::Key_Return);
+        QTRY_VERIFY(!tree->findChild<QLineEdit *>());
+    };
+
+    point->setExpanded(true);
+    int steps = undoSteps();
+    type(y, "-2cm");
+    VERIFY_UNDO_REDO(steps, path("(4cm, -3cm)"), path("(4cm, -2cm)"));
+    QCOMPARE(lastUndoStep(), QString("Move Point"));
+    QCOMPARE(point->text(1), QString("(4cm, -2cm)"));
+
+    // attach to a node: x and y are only shown
+    steps = undoSteps();
+    type(point, "(server.north east)");
+    VERIFY_UNDO_REDO(steps, path("(4cm, -2cm)"), path("(server.north east)"));
+    QCOMPARE(point->text(1), QString("(server.north east)"));
+    QCOMPARE(x->text(1) + " " + y->text(1), QString("-2cm -2.5cm"));
+    QVERIFY(!point->isDisabled() && x->isDisabled() && y->isDisabled());
+    tree->editItem(x, 1);
+    QVERIFY(!tree->findChild<QLineEdit *>());
+
+    // x and y follow the node, and the name is updated
+    nodeItem->setPos(tikz::Pos(-4, -3, tikz::Unit::Centimeter));
+    QCOMPARE(x->text(1) + " " + y->text(1), QString("-3cm -2.5cm"));
+    QVERIFY(s_doc->renameEntity(node->uid(), "client"));
+    QCOMPARE(point->text(1), QString("(client.north east)"));
+
+    // unknown nodes and anchors are rejected
+    steps = undoSteps();
+    for (const QString & text : {"server", "client.top", "(1cm, 2)a"}) {
+        type(point, text);
+        QCOMPARE(point->text(1), QString("(client.north east)"));
+    }
+    QCOMPARE(undoSteps(), steps);
+
+    // without anchor, then detach again
+    type(point, "client");
+    QCOMPARE(lastPath(), path("(client)"));
+    type(point, "1, -1");
+    QCOMPARE(lastPath(), path("(1cm, -1cm)"));
+    QVERIFY(!x->isDisabled() && !y->isDisabled());
 }
 
 void PathEditTest::testPropertyBrowser()

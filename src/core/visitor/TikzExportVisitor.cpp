@@ -205,7 +205,7 @@ void TikzExportVisitor::visit(Path * path)
     }
 
     const PathData & data = path->data();
-    QString cmd = "\\draw" + options + " " + coordinate(data.start);
+    QString cmd = "\\draw" + options + " " + data.start.toTikz();
     for (const auto & segment : data.segments) {
         cmd += " " + segmentCode(segment);
     }
@@ -248,18 +248,7 @@ QString TikzExportVisitor::segmentCode(const PathSegment & segment) const
         [](const BezierSegment & s) {
             return QString(".. controls +%1 and +%2 .. ").arg(s.control1.toString(), s.control2.toString());
         }
-    }, segment) + coordinate(segmentEnd(segment));
-}
-
-QString TikzExportVisitor::coordinate(const MetaPos & metaPos) const
-{
-    const Node * node = metaPos.node();
-    if (!node) {
-        return metaPos.toString();
-    }
-
-    const QString anchor = metaPos.anchor();
-    return "(" + node->objectName() + (anchor.isEmpty() ? QString() : "." + anchor) + ")";
+    }, segment) + segmentEnd(segment).toTikz();
 }
 
 QStringList TikzExportVisitor::styleOptions(Style * style)

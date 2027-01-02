@@ -83,6 +83,7 @@ set(tikzkitui_SOURCES
     propertybrowser/OpacityEditor.cpp
     propertybrowser/NameEditorFactory.cpp
     propertybrowser/UidPropertyManager.cpp
+    propertybrowser/MetaPosPropertyManager.cpp
 )
 
 set(tikzkitui_FORMS )

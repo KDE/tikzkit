@@ -96,6 +96,16 @@ void PathSelection::insertPoint(const QPointF & pos)
     }
 }
 
+void PathSelection::movePoint(const MetaPos & pos)
+{
+    if (m_point >= 0) {
+        PathData data = path()->data();
+        data.setPoint(m_point, pos);
+        Transaction transaction(m_document, "Move Point");
+        path()->setData(data);
+    }
+}
+
 bool PathSelection::canRemovePoint() const
 {
     return m_point >= 0 && path()->data().segments.size() > 1;

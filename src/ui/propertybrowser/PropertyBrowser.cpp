@@ -24,6 +24,7 @@
 #include "OpacityEditorFactory.h"
 #include "OpacityPropertyManager.h"
 #include "UidPropertyManager.h"
+#include "MetaPosPropertyManager.h"
 
 #include <tikz/core/Uid.h>
 #include <tikz/core/Document.h>
@@ -56,6 +57,7 @@
 
 #include <QFile>
 #include <memory>
+#include <optional>
 #include <QJsonDocument>
 
 tikz::core::Style * styleForItem(const tikz::core::Uid & uid)
@@ -90,6 +92,7 @@ public:
     QtEnumPropertyManager * enumManager = nullptr;
     QtStringPropertyManager * stringManager = nullptr;
     UidPropertyManager * uidManager = nullptr;
+    MetaPosPropertyManager * metaPosManager = nullptr;
 
     QPointer<View> view = nullptr;
     tikz::core::Uid uid;
@@ -102,6 +105,9 @@ public:
     // active segment, if the current item is the selected path
     std::unique_ptr<SegmentProperties> segment;
     QMetaObject::Connection selectionConnection;
+    // position of a node, or of the active point of a path
+    QtBrowserItem * posItem = nullptr;
+    bool isPosExpanded = false;
 
 public:
     /**
@@ -280,6 +286,9 @@ public:
 
         // only show the values, do not change the document
         updating = true;
+        if (posItem) {
+            metaPosManager->setMetaPos(posItem->property(), metaPos());
+        }
         for (auto it = propertyMap.cbegin(); it != propertyMap.cend(); ++it) {
             const bool isEntityProperty = it.value() == "objectName" || it.value() == "uid";
             const bool isSegment = isSegmentProperty(it.value());
@@ -295,6 +304,87 @@ public:
             }
         }
         updating = false;
+    }
+
+    /**
+     * Show the position as property @p name.
+     */
+    void addMetaPos(const QString & name)
+    {
+        auto property = metaPosManager->addProperty(tikz::core::propertyManager().info(name).title());
+        posItem = browser->addProperty(property);
+        browser->setExpanded(posItem, isPosExpanded);
+        updateProperties();
+    }
+
+    /**
+     * Returns the position of the node, or of the active point of the path.
+     */
+    std::optional<tikz::core::MetaPos> metaPos() const
+    {
+        auto entity = document->entity(uid);
+        if (auto node = qobject_cast<tikz::core::Node *>(entity)) {
+            return node->metaPos();
+        }
+
+        auto path = qobject_cast<tikz::core::Path *>(entity);
+        const auto selection = qobject_cast<tikz::ui::Document *>(document)->pathSelection();
+        if (path && path == selection->path() && selection->activePoint() >= 0) {
+            return path->data().point(selection->activePoint());
+        }
+        return std::nullopt;
+    }
+
+    void setMetaPos(const tikz::core::MetaPos & pos)
+    {
+        if (auto node = uid.entity<tikz::core::Node>()) {
+            node->setMetaPos(pos);
+        } else {
+            qobject_cast<tikz::ui::Document *>(document)->pathSelection()->movePoint(pos);
+        }
+    }
+
+    /**
+     * Called when the user enters a position in TikZ syntax.
+     */
+    void setMetaPosText(const QString & text)
+    {
+        QString error;
+        const auto pos = tikz::core::MetaPos::fromTikz(text, document, &error);
+        if (pos && pos->node()) {
+            if (uid.entityType() == tikz::EntityType::Node) {
+                error = PropertyBrowser::tr("The position of a node must be a coordinate.");
+            } else if (!supportsAnchor(pos->node(), pos->anchor())) {
+                error = PropertyBrowser::tr("The node has no anchor '%1'.").arg(pos->anchor());
+            }
+        }
+
+        if (error.isEmpty()) {
+            setMetaPos(*pos);
+        } else {
+            showError(error);
+        }
+        // show the old position if rejected, or the same position in a uniform way
+        updateProperties();
+    }
+
+    bool supportsAnchor(const tikz::core::Node * node, const QString & anchor) const
+    {
+        for (NodeItem * item : qobject_cast<tikz::ui::Document *>(document)->nodeItems()) {
+            if (item->node() == node) {
+                return item->supportedAnchors().contains(anchor);
+            }
+        }
+        return false;
+    }
+
+    void showError(const QString & error)
+    {
+        // Delayed, since the editor is closed after this function returns, and
+        // tool tips are hidden on focus changes.
+        QTimer::singleShot(100, browser, [this, error]() {
+            QToolTip::showText(browser->mapToGlobal(QPoint(0, 0)), error, browser);
+        });
     }
 
     template <typename T>
@@ -330,11 +420,7 @@ public:
         // the name belongs to the selected entity, not to its style
         QString error;
         if (! uid.document()->renameEntity(uid, name, &error)) {
-            // Delayed, since the editor is closed after this function returns, and
-            // tool tips are hidden on focus changes.
-            QTimer::singleShot(100, browser, [this, error]() {
-                QToolTip::showText(browser->mapToGlobal(QPoint(0, 0)), error, browser);
-            });
+            showError(error);
         }
 
         // show the current name: the old one if rejected, or without extra spaces
@@ -368,6 +454,7 @@ PropertyBrowser::PropertyBrowser(QWidget *parent)
     d->enumManager = new QtEnumPropertyManager(this);
     d->stringManager = new QtStringPropertyManager(this);
     d->uidManager = new UidPropertyManager(this);
+    d->metaPosManager = new MetaPosPropertyManager(this);
 
     // setup propertybrowser
     d->browser->setFactoryForManager(d->valueManager, new ValueSpinBoxFactory(this));
@@ -377,10 +464,11 @@ PropertyBrowser::PropertyBrowser(QWidget *parent)
     d->browser->setFactoryForManager(d->doubleManager, new QtDoubleSpinBoxFactory(this));
     d->browser->setFactoryForManager(d->enumManager, new QtEnumEditorFactory(this));
     d->browser->setFactoryForManager(d->stringManager, new NameEditorFactory(this));
+    d->browser->setFactoryForManager<QtStringPropertyManager>(d->metaPosManager, new NameEditorFactory(this));
+    d->browser->setFactoryForManager(d->metaPosManager->valueManager(), new ValueSpinBoxFactory(this));
 //  d->uidManager: Uids are read-only, no editor required
 
     d->browser->setPropertiesWithoutValueMarked(true);
-    d->browser->setRootIsDecorated(false);
     d->browser->setResizeMode(QtTreePropertyBrowser::ResizeToContents);
 
     // setup connections
@@ -398,6 +486,19 @@ PropertyBrowser::PropertyBrowser(QWidget *parent)
             this, SLOT(enumValueChanged(QtProperty*, int)));
     connect(d->stringManager, SIGNAL(valueChanged(QtProperty*, QString)),
             this, SLOT(valueChanged(QtProperty*, QString)));
+    connect(d->metaPosManager, &MetaPosPropertyManager::valueChanged, this,
+            [this](QtProperty *, const QString & text) {
+        if (!d->updating) {
+            d->setMetaPosText(text);
+        }
+    });
+    connect(d->metaPosManager, &MetaPosPropertyManager::posChanged, this,
+            [this](QtProperty *, const tikz::Pos & pos) {
+        tikz::core::MetaPos metaPos(d->document);
+        metaPos.setPos(pos);
+        d->setMetaPos(metaPos);
+        d->updateProperties();
+    });
     // d->uidManager: read-only, no connection required
 }
 
@@ -447,6 +548,11 @@ void PropertyBrowser::setItem(const tikz::core::Uid & uid)
     }
 
     // clear all managers and mappings
+    if (d->posItem) {
+        d->isPosExpanded = d->browser->isExpanded(d->posItem);
+        d->posItem = nullptr;
+    }
+    d->metaPosManager->clear();
     d->valueManager->clear();
     d->boolManager->clear();
     d->colorManager->clear();
@@ -466,6 +572,9 @@ void PropertyBrowser::setItem(const tikz::core::Uid & uid)
         }
         d->addProperty(d->uid.entity(), "uid");
     }
+    if (d->uid.isValid() && d->uid.entityType() == tikz::EntityType::Node) {
+        d->addMetaPos("pos");
+    }
 
     // the active segment of a path
     auto uiDocument = qobject_cast<tikz::ui::Document *>(document);
@@ -473,6 +582,7 @@ void PropertyBrowser::setItem(const tikz::core::Uid & uid)
         PathSelection * selection = uiDocument->pathSelection();
         selection->setPath(d->uid);
         d->segment.reset(new SegmentProperties(selection));
+        d->addMetaPos("point");
         for (const QString & name : SegmentProperties::names()) {
             d->addProperty(d->segment.get(), name);
         }

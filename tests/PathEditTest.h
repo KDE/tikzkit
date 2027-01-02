@@ -57,6 +57,7 @@ private Q_SLOTS:
     void testCloseWhileDrawing();
 
     void testPropertyBrowser();
+    void testPointInPropertyBrowser();
     void testUndoOfSelectedPath();
 };
 

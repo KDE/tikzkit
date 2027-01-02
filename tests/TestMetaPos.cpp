@@ -24,6 +24,9 @@
 #include <tikz/core/MetaPos.h>
 #include <tikz/core/Node.h>
 
+#include <utility>
+#include <vector>
+
 QTEST_MAIN(MetaPosTest)
 
 void MetaPosTest::initTestCase()
@@ -253,6 +256,44 @@ void MetaPosTest::testFromString()
     QCOMPARE(m.toString(), QString("(-123345in, 124323in)"));
     QCOMPARE(m.node(), (tikz::core::Node*)nullptr);
     QVERIFY(m.anchor().isEmpty());
+}
+
+void MetaPosTest::testTikz()
+{
+    tikz::core::Document doc;
+    auto node = doc.createNode();
+    node->setPos(tikz::Pos(1, 2, tikz::Unit::Centimeter));
+    QVERIFY(doc.renameEntity(node->uid(), "web server"));
+
+    const std::vector<std::pair<QString, QString>> data = {
+        {"(3cm, -2.5mm)", "(3cm, -2.5mm)"},
+        {"(3pt,.5in)", "(3pt, 0.5in)"},
+        // same as in TikZ: cm by default
+        {"(3, +2)", "(3cm, 2cm)"},
+        {"  3 cm , 2.  ", "(3cm, 2cm)"},
+        {"(web server)", "(web server)"},
+        {"(web server.north  east)", "(web server.north east)"},
+        {"web server.south", "(web server.south)"},
+    };
+    for (const auto & [text, expected] : data) {
+        const auto pos = tikz::core::MetaPos::fromTikz(text, &doc);
+        QVERIFY2(pos, qPrintable(text));
+        QCOMPARE(pos->toTikz(), expected);
+        QCOMPARE(pos->node(), expected.contains("server") ? node : nullptr);
+    }
+}
+
+void MetaPosTest::testInvalidTikz()
+{
+    tikz::core::Document doc;
+    doc.createNode();
+
+    for (const QString & text : {"", "()", "(3cm)", "(3cm, )", "(3cm, 2xy)", "(3cm, 2cm, 1cm)", "(a, b)",
+                                 "(3cm, 2cm", "(1.2.3cm, 2cm)", "(3cm, 2e5cm)", "n2", "(n2.north)", "(.north)"}) {
+        QString error;
+        QVERIFY2(!tikz::core::MetaPos::fromTikz(text, &doc, &error), qPrintable(text));
+        QVERIFY2(!error.isEmpty(), qPrintable(text));
+    }
 }
 
 // kate: indent-width 4; replace-tabs on;
