@@ -103,10 +103,11 @@ static QPainterPath outline(const DrawShape & shape)
 }
 
 /**
- * Returns true, if @p path has a corner with less than 30 degree.
+ * Returns true, if @p path has a corner with less than 60 degree.
  *
- * Miters are longer than DrawShape::miterLimit below 11.5 degree. However, Qt Quick
- * already cuts them off below 23 degree if there is no graphics card.
+ * Miters are longer than DrawShape::miterLimit below 11.5 degree. However, without
+ * a graphics card, Qt Quick only draws up to one line width around the path. Miters
+ * are longer than that below 60 degree, so their tips would be cut off.
  */
 static bool hasSharpCorner(const QPainterPath & path)
 {
@@ -116,7 +117,7 @@ static bool hasSharpCorner(const QPainterPath & path)
             const QLineF in(polygon[i], polygon[i - 1]);
             const QLineF out(polygon[i], polygon[i + 1 < polygon.size() ? i + 1 : 1]);
             const qreal product = QPointF::dotProduct(in.p2() - in.p1(), out.p2() - out.p1());
-            if (product > std::cos(M_PI / 6) * in.length() * out.length()) {
+            if (product > std::cos(M_PI / 3) * in.length() * out.length()) {
                 return true;
             }
         }
