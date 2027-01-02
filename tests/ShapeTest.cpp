@@ -251,6 +251,15 @@ static bool hasProgram(const QString & program)
     return !QStandardPaths::findExecutable(program).isEmpty();
 }
 
+void ShapeTest::initMain()
+{
+    // the images must not depend on the size, the resolution and the scale factor
+    // of the screen
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    qunsetenv("QT_SCALE_FACTOR");
+    qunsetenv("QT_SCREEN_SCALE_FACTORS");
+}
+
 void ShapeTest::initTestCase()
 {
     // the images must not depend on the graphics card

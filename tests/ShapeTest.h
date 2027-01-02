@@ -49,6 +49,12 @@ class ShapeTest : public QObject
 {
     Q_OBJECT
 
+public:
+    /**
+     * Called by QTEST_MAIN before the application is created.
+     */
+    static void initMain();
+
 private Q_SLOTS:
     void initTestCase();
 

@@ -133,20 +133,25 @@ void QuickShapesTest::testShapes()
         QImage reference(image.size(), QImage::Format_RGB32);
         reference.fill(Qt::white);
         QPainter painter(&reference);
+        // Scale the shapes instead of the painter, since QPainter calculates the
+        // outline of curves before scaling, which is not precise enough.
         const qreal ratio = view.devicePixelRatio();
-        painter.scale(ratio, ratio);
-        painter.translate(210, 130);
-        painter.scale(scale, -scale);
-        paintShapes(&painter, shapes);
+        painter.translate(210 * ratio, 130 * ratio);
+        DrawShapes scaledShapes = shapes;
+        for (DrawShape & shape : scaledShapes) {
+            shape.path = QTransform::fromScale(scale * ratio, -scale * ratio).map(shape.path);
+            shape.strokeWidth *= shape.cosmetic ? ratio : scale * ratio;
+        }
+        paintShapes(&painter, scaledShapes);
         painter.end();
 
         image.setText("Origin", "210 130");
         reference.setText("Origin", "210 130");
         image.setDevicePixelRatio(1);
-        // By default, use the same tolerance as for the comparison with TeX, see
-        // ShapeTest. Graphics cards draw thin lines a bit darker.
+        // Only allow differences in the anti-aliasing. Graphics cards draw thin lines
+        // a bit darker.
         const bool isSoftware = view.rendererInterface()->graphicsApi() == QSGRendererInterface::Software;
-        ImageDiffer differ(1, isSoftware ? 64 : 128, 10);
+        ImageDiffer differ(1, isSoftware ? 64 : 128, isSoftware ? 0 : 10);
         QVERIFY2(differ.compare(image, reference), qPrintable(QString("scale %1: %2").arg(scale).arg(differ.errorString())));
     }
 }
