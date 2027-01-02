@@ -31,6 +31,7 @@ public Q_SLOTS:
 
 private Q_SLOTS:
     void testPos();
+    void testSaveColors();
 };
 
 #endif // TEST_NODE_H

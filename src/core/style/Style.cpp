@@ -329,11 +329,11 @@ QJsonObject Style::saveData() const
     json["parentStyle"] = parentStyle().isValid() ? parentStyle().entity<Style>()->uid().toString() : Uid().toString();
 
     if (penColorSet()) {
-        json["penColor"] = penColor().name();
+        json["penColor"] = penColor().name(QColor::HexArgb);
     }
 
     if (fillColorSet()) {
-        json["fillColor"] = fillColor().name();
+        json["fillColor"] = fillColor().name(QColor::HexArgb);
     }
 
     if (penOpacitySet()) {
@@ -363,7 +363,7 @@ QJsonObject Style::saveData() const
     }
 
     if (innerLineColorSet()) {
-        json["innerLineColor"] = innerLineColor().name();
+        json["innerLineColor"] = innerLineColor().name(QColor::HexArgb);
     }
 
     if (rotationSet()) {

@@ -19,9 +19,13 @@
 #include "TestNode.h"
 
 #include <QtTest/QTest>
+#include <QUrl>
+#include <QTemporaryDir>
+#include <QColor>
 
 #include <tikz/core/Document.h>
 #include <tikz/core/Node.h>
+#include <tikz/core/Style.h>
 
 QTEST_MAIN(NodeTest)
 
@@ -43,6 +47,39 @@ void NodeTest::testPos()
 
     n->setPos(tikz::Pos(1, 1));
     QCOMPARE(n->pos(), tikz::Pos(1, 1));
+}
+
+void NodeTest::testSaveColors()
+{
+    const QColor penColor(255, 0, 0, 128);
+    const QColor fillColor(Qt::transparent);
+    const QColor innerLineColor(0, 128, 255);
+
+    tikz::core::Document doc;
+    auto node = doc.createNode();
+    node->style()->setPenColor(penColor);
+    node->style()->setFillColor(fillColor);
+    node->style()->setInnerLineColor(innerLineColor);
+
+    // save and load
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QUrl url = QUrl::fromLocalFile(dir.filePath("colors.tikzkit"));
+    QVERIFY(doc.saveAs(url));
+    tikz::core::Document loaded;
+    QVERIFY(loaded.load(url));
+    auto style = loaded.nodes().first().entity<tikz::core::Node>()->style();
+    QCOMPARE(style->penColor(), penColor);
+    QCOMPARE(style->fillColor(), fillColor);
+    QCOMPARE(style->innerLineColor(), innerLineColor);
+
+    // undo of deleting a node
+    doc.deleteEntity(node);
+    doc.undo();
+    style = doc.nodes().first().entity<tikz::core::Node>()->style();
+    QCOMPARE(style->penColor(), penColor);
+    QCOMPARE(style->fillColor(), fillColor);
+    QCOMPARE(style->innerLineColor(), innerLineColor);
 }
 
 // kate: indent-width 4; replace-tabs on;
