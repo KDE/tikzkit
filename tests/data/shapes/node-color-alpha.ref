@@ -1,0 +1,9 @@
+\begin{tikzpicture}[very thick, align=center]
+\node[line width=4pt, draw opacity=0.502, draw=red, minimum width=2cm, minimum height=1cm,draw] (a) at (0pt, 0pt) {Text};
+\node[line width=4pt, fill opacity=0.4, fill=blue, text opacity=1, minimum width=2cm, minimum height=1cm,draw] (b) at (2.5cm, 0cm) {Text};
+\node[line width=4pt, draw opacity=0.502, fill opacity=0.4, draw=red, fill=blue, text opacity=1, minimum width=2cm, minimum height=1cm,draw] (c) at (5cm, 0cm) {Text};
+\node[line width=4pt, opacity=0.502, draw=red, fill=blue, text opacity=1, minimum width=2cm, minimum height=1cm,draw] (d) at (0cm, -1.5cm) {Text};
+\node[line width=4pt, draw opacity=0.251, fill opacity=0.28, draw=red, fill=blue, text opacity=0.7, minimum width=2cm, minimum height=1cm,draw] (e) at (2.5cm, -1.5cm) {Text};
+\node[line width=4pt, fill opacity=0.4, fill=blue, text opacity=0.3, minimum width=2cm, minimum height=1cm,draw] (f) at (5cm, -1.5cm) {Text};
+\node[line width=4pt, fill opacity=0, draw=blue, fill=red, text opacity=1, minimum width=2cm, minimum height=1cm,draw] (g) at (0cm, -3cm) {Text};
+\end{tikzpicture}

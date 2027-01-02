@@ -69,6 +69,12 @@ struct TIKZKITUI_EXPORT DrawShape
 using DrawShapes = QVector<DrawShape>;
 
 /**
+ * Returns the opaque version of @p color, or @p color itself if it is completely
+ * transparent. Used where TikZ does not apply the opacity of the color.
+ */
+QColor withoutAlpha(const QColor & color);
+
+/**
  * Returns the filled area of @p path with the colors of @p style. The list is empty
  * if there is nothing to fill.
  */

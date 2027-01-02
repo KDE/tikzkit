@@ -1,0 +1,19 @@
+\begin{tikzpicture}[very thick, align=center]
+\draw[line width=3pt, draw opacity=0.4, draw=blue, -to] (0pt, 0pt) -- (2cm, 0cm);
+\draw[line width=3pt, draw opacity=0.4, draw=blue, -stealth] (0cm, -0.7cm) -- (2cm, -0.7cm);
+\draw[line width=3pt, draw opacity=0.4, draw=blue, -latex] (0cm, -1.4cm) -- (2cm, -1.4cm);
+\draw[line width=3pt, draw opacity=0.4, draw=blue, -stealth'] (0cm, -2.1cm) -- (2cm, -2.1cm);
+\draw[line width=3pt, draw opacity=0.4, draw=blue, -|] (0cm, -2.8cm) -- (2cm, -2.8cm);
+\draw[line width=3pt, fill opacity=0.4, draw=blue, fill=red, -to] (2.6cm, 0cm) -- (4.6cm, 0cm);
+\draw[line width=3pt, fill opacity=0.4, draw=blue, fill=red, -stealth] (2.6cm, -0.7cm) -- (4.6cm, -0.7cm);
+\draw[line width=3pt, fill opacity=0.4, draw=blue, fill=red, -latex] (2.6cm, -1.4cm) -- (4.6cm, -1.4cm);
+\draw[line width=3pt, fill opacity=0.4, draw=blue, fill=red, -stealth'] (2.6cm, -2.1cm) -- (4.6cm, -2.1cm);
+\draw[line width=3pt, fill opacity=0.4, draw=blue, fill=red, -|] (2.6cm, -2.8cm) -- (4.6cm, -2.8cm);
+\draw[line width=3pt, opacity=0.4, draw=blue, fill=red, -to] (5.2cm, 0cm) -- (7.2cm, 0cm);
+\draw[line width=3pt, opacity=0.4, draw=blue, fill=red, -stealth] (5.2cm, -0.7cm) -- (7.2cm, -0.7cm);
+\draw[line width=3pt, opacity=0.4, draw=blue, fill=red, -latex] (5.2cm, -1.4cm) -- (7.2cm, -1.4cm);
+\draw[line width=3pt, opacity=0.4, draw=blue, fill=red, -stealth'] (5.2cm, -2.1cm) -- (7.2cm, -2.1cm);
+\draw[line width=3pt, opacity=0.4, draw=blue, fill=red, -|] (5.2cm, -2.8cm) -- (7.2cm, -2.8cm);
+\draw[line width=2pt, double=red, double distance=3pt, draw opacity=0.4, draw=blue] (0cm, -4cm) -- (2cm, -4cm);
+\draw[line width=2pt, double=red, double distance=3pt, draw=blue] (2.6cm, -4cm) -- (4.6cm, -4cm);
+\end{tikzpicture}

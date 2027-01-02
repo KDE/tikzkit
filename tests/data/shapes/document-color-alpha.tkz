@@ -1,0 +1,43 @@
+# the alpha value of the colors in the document applies to nodes and edges, unless
+# they have their own color or opacity
+
+document
+    penColor = #660000ff
+    fillColor = #66ff0000
+    lineWidth = 4pt
+
+node a
+    pos = (0cm, 0cm)
+    text = Text
+    minimumWidth = 2cm
+    minimumHeight = 1cm
+
+# own colors
+node b
+    pos = (2.5cm, 0cm)
+    text = Text
+    minimumWidth = 2cm
+    minimumHeight = 1cm
+    penColor = blue
+    fillColor = green
+
+node c
+    pos = (5cm, 0cm)
+    text = Text
+    minimumWidth = 2cm
+    minimumHeight = 1cm
+    fillColor = transparent
+
+# own opacity, multiplied with the alpha value of the document
+node d
+    pos = (0cm, -1.5cm)
+    text = Text
+    minimumWidth = 2cm
+    minimumHeight = 1cm
+    penOpacity = 0.5
+    fillOpacity = 0.7
+
+edge (2cm, -1.5cm) -> (3.5cm, -1.5cm)
+
+edge (4.5cm, -1.5cm) -> (6cm, -1.5cm)
+    penColor = green

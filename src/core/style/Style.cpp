@@ -583,6 +583,21 @@ bool Style::fillOpacitySet() const
     return d->isSet(FillOpacityKey);
 }
 
+static qreal alphaOpacity(const QColor & color)
+{
+    return color.alpha() == 0 ? 1.0 : color.alphaF();
+}
+
+qreal Style::totalPenOpacity() const
+{
+    return penOpacity() * alphaOpacity(penColor());
+}
+
+qreal Style::totalFillOpacity() const
+{
+    return fillOpacity() * alphaOpacity(fillColor());
+}
+
 void Style::setFillOpacity(qreal opacity)
 {
     setValue(FillOpacityKey, QVariant::fromValue(opacity));

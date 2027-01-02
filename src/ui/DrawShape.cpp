@@ -80,6 +80,11 @@ static QVector<qreal> dashPattern(qreal lineWidth, qreal penWidth, tikz::PenStyl
     return pattern;
 }
 
+QColor withoutAlpha(const QColor & color)
+{
+    return color.alpha() == 0 ? color : QColor(color.rgb());
+}
+
 DrawShapes filledPath(const QPainterPath & path, const tikz::core::Style * style)
 {
     if (style->fillColor().alpha() == 0 || style->fillOpacity() == 0.0) {
@@ -114,9 +119,11 @@ DrawShapes strokedPath(const QPainterPath & path, const tikz::core::Style * styl
         return {line};
     }
 
-    // draw the inner line on top, with dashes of the same length
+    // Draw the inner line on top, with dashes of the same length. As in TikZ, it has
+    // the same opacity as the line.
     DrawShape innerLine = line;
-    innerLine.strokeColor = style->innerLineColor();
+    innerLine.strokeColor = withoutAlpha(style->innerLineColor());
+    innerLine.opacity = style->totalPenOpacity();
     innerLine.strokeWidth = innerWidth;
     for (qreal & length : innerLine.dashPattern) {
         length *= penWidth / innerWidth;

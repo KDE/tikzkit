@@ -280,6 +280,20 @@ class TIKZKITCORE_EXPORT Style : public Entity
          */
         Q_INVOKABLE bool fillOpacitySet() const;
 
+        /**
+         * Returns penOpacity() multiplied with the alpha value of penColor().
+         * This is the "draw opacity" in TikZ, since TikZ colors have no alpha value.
+         * The alpha value 0 means "no color", and does not change the opacity.
+         */
+        qreal totalPenOpacity() const;
+
+        /**
+         * Returns fillOpacity() multiplied with the alpha value of fillColor().
+         * This is the "fill opacity" in TikZ, which is also used for filled arrows.
+         * The alpha value 0 means "no color", and does not change the opacity.
+         */
+        qreal totalFillOpacity() const;
+
     public Q_SLOTS:
         /**
          * Set the opacity for drawing primitives to @p opacity.

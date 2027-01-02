@@ -1,0 +1,71 @@
+# TikZ colors have no alpha value, it is part of the draw and fill opacity.
+# The alpha value of the fill color does not change the text.
+
+node a
+    pos = (0cm, 0cm)
+    text = Text
+    minimumWidth = 2cm
+    minimumHeight = 1cm
+    lineWidth = 4pt
+    penColor = #80ff0000
+
+node b
+    pos = (2.5cm, 0cm)
+    text = Text
+    minimumWidth = 2cm
+    minimumHeight = 1cm
+    lineWidth = 4pt
+    fillColor = #660000ff
+
+node c
+    pos = (5cm, 0cm)
+    text = Text
+    minimumWidth = 2cm
+    minimumHeight = 1cm
+    lineWidth = 4pt
+    penColor = #80ff0000
+    fillColor = #660000ff
+
+# same alpha value
+node d
+    pos = (0cm, -1.5cm)
+    text = Text
+    minimumWidth = 2cm
+    minimumHeight = 1cm
+    lineWidth = 4pt
+    penColor = #80ff0000
+    fillColor = #800000ff
+
+# multiplied with the opacity
+node e
+    pos = (2.5cm, -1.5cm)
+    text = Text
+    minimumWidth = 2cm
+    minimumHeight = 1cm
+    lineWidth = 4pt
+    penColor = #80ff0000
+    fillColor = #660000ff
+    penOpacity = 0.5
+    fillOpacity = 0.7
+
+# the text has its own opacity
+node f
+    pos = (5cm, -1.5cm)
+    text = Text
+    minimumWidth = 2cm
+    minimumHeight = 1cm
+    lineWidth = 4pt
+    fillColor = #660000ff
+    textOpacity = 0.3
+
+# almost invisible
+node g
+    pos = (0cm, -3cm)
+    text = Text
+    minimumWidth = 2cm
+    minimumHeight = 1cm
+    lineWidth = 4pt
+    penColor = blue
+    fillColor = #01ff0000
+    fillOpacity = 0.01
+    textOpacity = 1

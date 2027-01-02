@@ -135,6 +135,12 @@ static QString lineWidthToString(const tikz::Value & lw)
     return "line width=" + lw.toString();
 }
 
+static QString opacityToString(qreal opacity)
+{
+    // rounded, since TeX does not support numbers such as 4e-05
+    return QString::number(qRound(opacity * 10000) / 10000.0);
+}
+
 TikzExportVisitor::TikzExportVisitor()
     : Visitor()
 {
@@ -292,18 +298,24 @@ QStringList TikzExportVisitor::styleOptions(Style * style)
     }
 
     //
-    // export draw & fill opacity
+    // export draw & fill opacity, including the alpha value of the colors. If only
+    // the color is set, the opacity may still differ from the inherited one.
     //
-    if (style->penOpacitySet() && style->fillOpacitySet()
-        && style->penOpacity() == style->fillOpacity())
-    {
-        options << QString("opacity=%1").arg(style->penOpacity());
+    const Style * parent = isDocument ? nullptr : style->parentStyle().entity<Style>();
+    const qreal parentPenOpacity = parent ? parent->totalPenOpacity() : 1.0;
+    const qreal parentFillOpacity = parent ? parent->totalFillOpacity() : 1.0;
+    const qreal penOpacity = style->totalPenOpacity();
+    const qreal fillOpacity = style->totalFillOpacity();
+    const bool penOpacitySet = style->penOpacitySet() || penOpacity != parentPenOpacity;
+    const bool fillOpacitySet = style->fillOpacitySet() || fillOpacity != parentFillOpacity;
+    if (penOpacitySet && fillOpacitySet && penOpacity == fillOpacity) {
+        options << "opacity=" + opacityToString(penOpacity);
     } else {
-        if (style->penOpacitySet()) {
-            options << QString("draw opacity=%1").arg(style->penOpacity());
+        if (penOpacitySet) {
+            options << "draw opacity=" + opacityToString(penOpacity);
         }
-        if (style->fillOpacitySet()) {
-            options << QString("fill opacity=%1").arg(style->fillOpacity());
+        if (fillOpacitySet) {
+            options << "fill opacity=" + opacityToString(fillOpacity);
         }
     }
 
@@ -361,10 +373,12 @@ QStringList TikzExportVisitor::nodeOptions(Style * style)
     }
 
     //
-    // export text opacity
+    // export text opacity: TikZ uses the fill opacity by default, but the alpha
+    // value of the fill color does not apply to the text
     //
-    if (style->textOpacitySet()) {
-        options << QString("text opacity=%1").arg(style->textOpacity());
+    if (style->textOpacitySet()
+        || (!isDocumentStyle(style) && style->totalFillOpacity() != style->fillOpacity())) {
+        options << "text opacity=" + opacityToString(style->textOpacity());
     }
 
     //

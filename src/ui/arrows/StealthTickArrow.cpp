@@ -75,8 +75,8 @@ tikz::ui::DrawShapes StealthTickArrow::shapes() const
     // as in TikZ, the filled area uses the fill opacity, and the line the pen opacity
     tikz::ui::DrawShape area;
     area.path = path();
-    area.fillColor = style()->penColor();
-    area.opacity = style()->fillOpacity();
+    area.fillColor = tikz::ui::withoutAlpha(style()->penColor());
+    area.opacity = style()->totalFillOpacity();
 
     tikz::ui::DrawShape line;
     line.path = area.path;

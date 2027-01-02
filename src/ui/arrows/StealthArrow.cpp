@@ -68,8 +68,8 @@ tikz::ui::DrawShapes StealthArrow::shapes() const
     // see: pgfcorearrows.code.tex
     tikz::ui::DrawShape shape;
     shape.path = path();
-    shape.fillColor = style()->penColor();
-    shape.opacity = style()->fillOpacity(); // as in TikZ
+    shape.fillColor = tikz::ui::withoutAlpha(style()->penColor());
+    shape.opacity = style()->totalFillOpacity(); // as in TikZ
     return {shape};
 }
 
