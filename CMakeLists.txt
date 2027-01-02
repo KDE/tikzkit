@@ -28,22 +28,24 @@ add_definitions(
 include(FeatureSummary)
 
 # prepare include folder in build dir: include/tikz/core/*.h
-file(GLOB_RECURSE ALL_HEADERS ${CMAKE_SOURCE_DIR}/src/core/*.h)
+# Use configure_file(), since it runs CMake again if a header changes. file(COPY)
+# does not, and keeps the old time stamps, so that files are not compiled again.
+file(GLOB_RECURSE ALL_HEADERS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/core/*.h)
 foreach(header ${ALL_HEADERS})
     file(STRINGS "${header}" lines REGEX "TIKZKITCORE_EXPORT")
     if(lines)
-        file(COPY ${header}
-             DESTINATION ${CMAKE_BINARY_DIR}/include/tikz/core/)
+        get_filename_component(name ${header} NAME)
+        configure_file(${header} ${CMAKE_BINARY_DIR}/include/tikz/core/${name} COPYONLY)
     endif()
 endforeach()
 
 # prepare include folder in build dir: include/tikz/ui/*.h
-file(GLOB_RECURSE ALL_HEADERS ${CMAKE_SOURCE_DIR}/src/ui/*.h)
+file(GLOB_RECURSE ALL_HEADERS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/ui/*.h)
 foreach(header ${ALL_HEADERS})
     file(STRINGS "${header}" lines REGEX "TIKZKITUI_EXPORT")
     if(lines)
-        file(COPY ${header}
-             DESTINATION ${CMAKE_BINARY_DIR}/include/tikz/ui/)
+        get_filename_component(name ${header} NAME)
+        configure_file(${header} ${CMAKE_BINARY_DIR}/include/tikz/ui/${name} COPYONLY)
     endif()
 endforeach()
 
