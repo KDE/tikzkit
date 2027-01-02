@@ -103,7 +103,7 @@ public Q_SLOTS:
 
     /**
      * Execute @p item and add it to the current undo group.
-     * Requires a running transaction, see startTransaction().
+     * Requires a running transaction, see beginTransaction().
      */
     void addUndoItem(UndoItem *item);
 
@@ -118,16 +118,16 @@ public:
     /**
      * Start a new undo group.
      * All items added through addUndoItem() are grouped together into one
-     * undo/redo action. To finish a transaction, call commitTransaction().
+     * undo/redo action. To end a transaction, call commitTransaction().
      * If a currently pending transaction should be aborted (e.g., the user
      * pressed ESC), just call cancelTransaction() before finally calling
      * commitTransaction().
      * @param text the text of the undo item.
      *
-     * @note startTransaction() and commitTransaction() are ref-counted.
+     * @note beginTransaction() and commitTransaction() are ref-counted.
      *       Always make sure these two calls are balanced.
      */
-    void startTransaction(const QString & text);
+    void beginTransaction(const QString & text);
 
     /**
      * Cancel the currently pending transaction.

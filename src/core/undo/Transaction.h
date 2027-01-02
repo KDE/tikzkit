@@ -49,7 +49,7 @@ class TransactionPrivate;
  * @endcode
  *
  * Although usually not required, a Transaction additionally allows to manually
- * call finish(). This way, the transaction is finished before the destructor,
+ * call commit(). This way, the transaction is committed before the destructor,
  * and the destructor does nothing.
  *
  * Further, if a running transaction should be aborted, just call cancel().
@@ -74,25 +74,25 @@ class TIKZKITCORE_EXPORT Transaction
         explicit Transaction(Document * document, const QString & name);
 
         /**
-         * Destructs the object and, if needed, finishes a running editing
-         * transaction by calling finish().
+         * Destructs the object and, if needed, commits a running editing
+         * transaction by calling commit().
          *
-         * @see finish()
+         * @see commit()
          */
         ~Transaction();
 
         /**
-         * Tells the history transaction to roolback on finish().
+         * Tells the history transaction to roll back on commit().
          */
         void cancel();
 
         /**
-         * By calling finish(), the editing transaction can be finished
+         * By calling commit(), the editing transaction can be committed
          * already before destruction of this instance.
          *
          * @see cancel()
          */
-        void finish();
+        void commit();
 
         /**
          * Check whether this transaction currently is active.

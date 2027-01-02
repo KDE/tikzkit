@@ -413,7 +413,7 @@ void Document::beginTransaction(const QString & name)
     beginConfig();
 
     // pass call to undo mananger
-    d->undoManager->startTransaction(name);
+    d->undoManager->beginTransaction(name);
 }
 
 void Document::cancelTransaction()

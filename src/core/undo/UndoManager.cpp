@@ -251,7 +251,7 @@ QList<UndoGroup*> UndoManager::undoGroups() const
     return d->undoItems;
 }
 
-void UndoManager::startTransaction(const QString & text)
+void UndoManager::beginTransaction(const QString & text)
 {
     if (d->transactionRefCount == 0) {
         Q_ASSERT(d->currentUndoGroup == nullptr);
@@ -303,7 +303,7 @@ void UndoManager::commitTransaction()
         return;
     }
 
-    // calling startTransaction() immediately followed by commitTransaction()
+    // calling beginTransaction() immediately followed by commitTransaction()
     // will create an empty pending undo group. We don't want empty groups.
     if (d->currentUndoGroup && d->currentUndoGroup->isEmpty()) {
         delete d->currentUndoGroup;

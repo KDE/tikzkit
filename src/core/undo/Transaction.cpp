@@ -47,7 +47,7 @@ void Transaction::cancel()
     }
 }
 
-void Transaction::finish()
+void Transaction::commit()
 {
     if (m_document) {
         m_document->commitTransaction();
@@ -62,8 +62,8 @@ bool Transaction::isRunning() const
 
 Transaction::~Transaction()
 {
-    // finish the editing transaction, if applicable
-    finish();
+    // commit the editing transaction, if applicable
+    commit();
 }
 
 }
